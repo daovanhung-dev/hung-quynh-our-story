@@ -1,8 +1,9 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, signal, SimpleChanges, ViewChild } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { HOUSE_ROOMS } from '../content/room-map.content';
 import type { HouseHotspot, HouseRoom, HouseRoomId } from '../models/our-home.model';
-import { createHouse3DRoom } from './house-3d-room';
+import { createUnifiedHouse, type HouseViewMode, type UnifiedHouseRuntime } from './create-unified-house';
 
 interface ProjectedHotspot {
   readonly left: number;
@@ -16,12 +17,12 @@ interface ProjectedHotspot {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="house-scene" [class.is-reduced-motion]="reducedMotion">
-    <section #stage class="scene-stage" [class]="'scene-stage mood-' + mood + (reducedMotion ? ' is-reduced-motion' : '') + (lampOn ? '' : ' is-lamp-off') + (room.id === 'entrance' && introStage === 'welcome' ? ' is-welcome' : '') + (room.id === 'entrance' && introStage === 'story' ? ' is-waking' : '')" [attr.data-room-id]="room.id" [attr.data-render-status]="renderStatus()" [attr.data-view-degrees]="viewDegrees()" [attr.aria-label]="room.title">
+    <section #stage class="scene-stage" [class]="'scene-stage mood-' + mood + (reducedMotion ? ' is-reduced-motion' : '') + (lampOn ? '' : ' is-lamp-off') + (room.id === 'entrance' && introStage === 'welcome' ? ' is-welcome' : '') + (room.id === 'entrance' && introStage === 'story' ? ' is-waking' : '')" [attr.data-room-id]="room.id" data-world-model="connected-house" [attr.data-house-instance-id]="houseInstanceId()" [attr.data-focus-room]="room.id" [attr.data-view-mode]="viewMode()" [attr.data-render-status]="renderStatus()" [attr.data-view-degrees]="viewDegrees()" [attr.aria-label]="room.title">
       <canvas
         #canvas
         class="house-canvas"
         [class.is-hidden]="renderStatus() === 'fallback'"
-        [attr.data-room-model]="room.id"
+        data-world-model="connected-house"
         aria-hidden="true"
         (pointerdown)="onCanvasPointerDown($event)"
         (pointerup)="onCanvasPointerUp($event)"
@@ -46,12 +47,41 @@ interface ProjectedHotspot {
           }
         </div>
         <div class="view-controls" aria-label="Điều khiển góc nhìn 3D">
-          <button class="view-button reset-view" type="button" aria-label="Đưa mô hình về góc nhìn ban đầu" (click)="resetView()">↺ Góc nhìn ban đầu</button>
+          <div class="mode-buttons" role="group" aria-label="Chế độ xem ngôi nhà">
+            <button class="view-button mode-button" type="button" data-view-mode="focus" [attr.aria-pressed]="viewMode() === 'focus' || viewMode() === 'reference'" (click)="focusRoom()">Phòng này</button>
+            <button class="view-button mode-button" type="button" data-view-mode="overview" [attr.aria-pressed]="viewMode() === 'overview'" (click)="showOverview()">Toàn nhà</button>
+            <button class="view-button mode-button" type="button" data-view-mode="exterior" [attr.aria-pressed]="viewMode() === 'exterior'" (click)="showExterior()">Ngoài nhà</button>
+          </div>
           <div class="rotate-buttons">
-            <button class="view-button" type="button" aria-label="Xoay mô hình sang trái 45 độ" (click)="rotateBy(-45)">↶</button>
-            <button class="view-button" type="button" aria-label="Xoay mô hình sang phải 45 độ" (click)="rotateBy(45)">↷</button>
+            <button class="view-button" type="button" aria-label="Đưa phòng về góc ảnh gốc" (click)="resetView()">↺</button>
+            <button class="view-button" type="button" aria-label="Xoay ngôi nhà sang trái 45 độ" (click)="rotateBy(-45)">↶</button>
+            <button class="view-button" type="button" aria-label="Xoay ngôi nhà sang phải 45 độ" (click)="rotateBy(45)">↷</button>
           </div>
         </div>
+        @if (viewMode() === 'overview') {
+          <nav class="house-minimap" aria-label="Sơ đồ nhà — chọn một phòng" data-house-minimap>
+            <p class="minimap-title">Chọn phòng để ghé thăm</p>
+            <svg class="minimap-edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M50 86V55 M18 55H50 M50 55H82 M18 55V24 M18 24H50 M50 55V24" />
+            </svg>
+            @for (node of minimapNodes; track node.id) {
+              <button
+                class="minimap-node"
+                type="button"
+                [class.is-current]="node.id === room.id"
+                [style.left.%]="node.x"
+                [style.top.%]="node.y"
+                [attr.data-minimap-room]="node.id"
+                [attr.aria-label]="'Đến ' + node.title"
+                [attr.aria-current]="node.id === room.id ? 'location' : null"
+                [title]="node.title"
+                (click)="selectRoom(node.id)">
+                <span class="minimap-icon" aria-hidden="true">{{ node.icon }}</span>
+                <span class="minimap-label" aria-hidden="true">{{ node.label }}</span>
+              </button>
+            }
+          </nav>
+        }
       }
       <div class="scene-wash" aria-hidden="true"></div>
       <p class="scene-hint" aria-hidden="true">Kéo để xoay 360° · Chạm vào đồ vật để khám phá</p>
@@ -74,6 +104,7 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   @Input() lampOn = true;
   @Input() introStage: 'welcome' | 'story' | 'done' = 'done';
   @Output() readonly activated = new EventEmitter<HouseHotspot>();
+  @Output() readonly roomSelected = new EventEmitter<HouseRoomId>();
 
   @ViewChild('canvas', { static: true }) private readonly canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('stage', { static: true }) private readonly stageRef!: ElementRef<HTMLElement>;
@@ -90,11 +121,14 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   };
   private renderer?: THREE.WebGLRenderer;
   private scene?: THREE.Scene;
-  private camera?: THREE.PerspectiveCamera;
+  private camera?: THREE.OrthographicCamera;
   private controls?: OrbitControls;
-  private roomModel?: THREE.Group;
-  private roomAnchors?: ReadonlyMap<string, THREE.Vector3>;
-  private activeLamp?: THREE.PointLight;
+  private house?: UnifiedHouseRuntime;
+  private currentRoomId: HouseRoomId = 'entrance';
+  private readonly focusPoses = new Map<HouseRoomId, { camera: THREE.Vector3; target: THREE.Vector3 }>();
+  private overviewPose?: { camera: THREE.Vector3; target: THREE.Vector3 };
+  private transitionFrame = 0;
+  private transitionToken = 0;
   private resizeObserver?: ResizeObserver;
   private pendingCanvasPointer?: { id: number; x: number; y: number };
   private disposed = false;
@@ -103,13 +137,25 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   protected readonly renderStatus = signal<'starting' | 'ready' | 'fallback'>('starting');
   protected readonly hotspotProjection = signal<Readonly<Record<string, ProjectedHotspot>>>({});
   protected readonly viewDegrees = signal(0);
+  protected readonly viewMode = signal<HouseViewMode>('focus');
+  protected readonly houseInstanceId = signal('');
+  protected readonly minimapNodes = [
+    { id: 'bedroom', title: 'Phòng ngủ', label: 'Ngủ', icon: '☾', x: 18, y: 24 },
+    { id: 'balcony', title: 'Ban công', label: 'Ban công', icon: '⌁', x: 50, y: 24 },
+    { id: 'study', title: 'Góc học tập', label: 'Học', icon: '✎', x: 18, y: 55 },
+    { id: 'living', title: 'Phòng khách', label: 'Khách', icon: '⌂', x: 50, y: 55 },
+    { id: 'kitchen', title: 'Căn bếp', label: 'Bếp', icon: '♨', x: 82, y: 55 },
+    { id: 'entrance', title: 'Hiên nhà', label: 'Hiên', icon: '⌂', x: 50, y: 86 }
+  ] as const;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['room'] && this.room) {
-      if (this.renderer && this.scene) this.rebuildRoom();
+      if (this.house && !changes['room'].firstChange) this.saveCurrentPose();
+      this.currentRoomId = this.room.id;
+      if (this.renderer && this.scene && this.house) this.focusRoom(this.room.id, false, false);
     }
-    if (changes['lampOn'] && this.activeLamp) {
-      this.activeLamp.intensity = this.lampOn ? 1.55 : 0.08;
+    if (changes['lampOn'] && this.house && this.room) {
+      this.house.setRoomLights(this.room.id, this.lampOn);
       this.renderScene();
     }
   }
@@ -120,6 +166,8 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     try {
       this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+      this.renderer.shadowMap.enabled = false;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.setPixelRatio(Math.min(this.canvasRef.nativeElement.ownerDocument.defaultView?.devicePixelRatio ?? 1, 1.5));
       this.renderer.setClearColor('#000000', 0);
 
@@ -128,9 +176,21 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.scene.add(new THREE.HemisphereLight('#fff2e2', '#5b3c50', 2.0));
       const keyLight = new THREE.DirectionalLight('#fff6e7', 2.25);
       keyLight.position.set(-4.5, 8, 6);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.left = -13;
+      keyLight.shadow.camera.right = 13;
+      keyLight.shadow.camera.top = 12;
+      keyLight.shadow.camera.bottom = -12;
+      keyLight.shadow.camera.near = 0.5;
+      keyLight.shadow.camera.far = 42;
+      keyLight.shadow.camera.updateProjectionMatrix();
+      keyLight.shadow.bias = -0.001;
+      keyLight.shadow.normalBias = 0.025;
+      keyLight.shadow.radius = 5;
       this.scene.add(keyLight);
 
-      this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+      this.camera = new THREE.OrthographicCamera(-4.65, 4.65, 4.65, -4.65, 0.1, 90);
       this.camera.position.set(0, 4.65, 9.0);
       this.controls = new OrbitControls(this.camera, canvas);
       this.controls.target.set(0, 1.05, 0);
@@ -139,6 +199,8 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.controls.enableZoom = true;
       this.controls.minDistance = 6.2;
       this.controls.maxDistance = 15.5;
+      this.controls.minZoom = 0.25;
+      this.controls.maxZoom = 2.5;
       this.controls.minPolarAngle = 0.52;
       this.controls.maxPolarAngle = 1.42;
       this.controls.minAzimuthAngle = -Infinity;
@@ -147,7 +209,11 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
 
       this.resizeObserver = new ResizeObserver(() => this.resizeRenderer());
       this.resizeObserver.observe(this.stageRef.nativeElement);
-      this.rebuildRoom();
+      this.house = createUnifiedHouse(this.lampOn);
+      this.houseInstanceId.set(this.house.root.uuid);
+      this.currentRoomId = this.room.id;
+      this.scene.add(this.house.root);
+      this.focusRoom(this.room.id, true, false);
       this.renderStatus.set('ready');
       this.resizeRenderer();
       this.controls.update();
@@ -164,7 +230,9 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.resizeObserver?.disconnect();
     this.controls?.removeEventListener('change', this.handleControlsChange);
     this.controls?.dispose();
-    this.disposeRoomModel();
+    if (this.transitionFrame) cancelAnimationFrame(this.transitionFrame);
+    this.house?.dispose();
+    this.house = undefined;
     this.renderer?.dispose();
     this.canvasRef.nativeElement.removeEventListener('webglcontextlost', this.contextLostListener);
   }
@@ -182,14 +250,25 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     const bounds = canvas.getBoundingClientRect();
     this.pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     this.pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
-    if (!this.camera || !this.roomModel) return;
+    if (!this.camera || !this.house) return;
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hits = this.raycaster.intersectObjects([this.roomModel], true);
+    const hits = this.raycaster.intersectObjects([...this.house.interactionTargets.values()], true);
     let target: THREE.Object3D | null = hits[0]?.object ?? null;
-    while (target && !target.userData['hotspotId']) target = target.parent;
+    while (target && !target.userData['hotspotId'] && !target.userData['portalId']) target = target.parent;
+    const portalId = target?.userData['portalId'];
+    if (typeof portalId === 'string') {
+      const portal = this.house.portals.find((item) => item.id === portalId);
+      const destination = portal?.from === this.room.id ? portal.to
+        : portal?.to === this.room.id ? portal.from
+          : this.viewMode() === 'overview' ? portal?.to : undefined;
+      if (destination && destination !== this.room.id) this.roomSelected.emit(destination);
+      return;
+    }
     const hotspotId = target?.userData['hotspotId'];
     if (typeof hotspotId !== 'string') return;
-    const hotspot = this.room.hotspots.find((item) => item.id === hotspotId);
+    const roomId = target?.userData['roomId'] as HouseRoomId | undefined;
+    if (roomId && roomId !== this.room.id) this.roomSelected.emit(roomId);
+    const hotspot = this.roomsForHotspot(roomId ?? this.room.id).find((item) => item.id === hotspotId);
     if (hotspot) this.activated.emit(hotspot);
   }
 
@@ -214,10 +293,64 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.handleControlsChange();
   }
 
+  protected focusRoom(roomId: HouseRoomId = this.room.id, immediate = false, saveCurrent = true): void {
+    if (!this.house || !this.controls || !this.camera) return;
+    if (saveCurrent) this.saveCurrentPose();
+    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 15.5;
+    this.camera.zoom = 1;
+    this.camera.updateProjectionMatrix();
+    const pose = this.focusPoses.get(roomId) ?? this.getRoomPose(roomId);
+    this.viewMode.set('focus');
+    this.house.setView('focus', roomId);
+    this.animateToPose(pose.camera, pose.target, immediate || this.reducedMotion);
+    this.updateHotspotProjection();
+  }
+
+  protected showOverview(): void {
+    if (!this.house || !this.controls || !this.camera) return;
+    this.saveCurrentPose();
+    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 72;
+    this.camera.zoom = 0.46;
+    this.camera.updateProjectionMatrix();
+    this.viewMode.set('overview');
+    this.house.setView('overview', this.room.id);
+    this.overviewPose ??= { camera: new THREE.Vector3(15.5, 27, 18), target: new THREE.Vector3(0, 0.6, 0) };
+    this.animateToPose(this.overviewPose.camera, this.overviewPose.target, this.reducedMotion);
+  }
+
+  protected showExterior(): void {
+    if (!this.house || !this.controls || !this.camera) return;
+    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    this.viewMode.set('exterior');
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 50;
+    this.camera.zoom = 0.55;
+    this.camera.updateProjectionMatrix();
+    this.house.setView('exterior', this.room.id);
+    const pose = { camera: new THREE.Vector3(20, 18, 23), target: new THREE.Vector3(0, .7, 0) };
+    this.animateToPose(pose.camera, pose.target, this.reducedMotion);
+  }
+
   protected resetView(): void {
-    this.controls?.reset();
-    this.controls?.update();
-    this.handleControlsChange();
+    if (!this.house || !this.controls || !this.camera) return;
+    this.focusPoses.delete(this.room.id);
+    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 15.5;
+    this.camera.zoom = 1;
+    this.camera.updateProjectionMatrix();
+    const pose = this.getRoomPose(this.room.id);
+    this.viewMode.set('reference');
+    this.house.setView('reference', this.room.id);
+    this.animateToPose(pose.camera, pose.target, this.reducedMotion);
+  }
+
+  protected selectRoom(roomId: HouseRoomId): void {
+    this.roomSelected.emit(roomId);
   }
 
   protected animateArtwork(event: Event): void {
@@ -242,52 +375,17 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.failedArtworkRooms.update((rooms) => new Set(rooms).add(roomId));
   }
 
-  private rebuildRoom(): void {
-    if (!this.scene || !this.room || !this.controls || !this.camera) return;
-    this.disposeRoomModel();
-    const room = createHouse3DRoom(this.room.id, this.lampOn);
-    this.roomModel = room.group;
-    this.roomAnchors = room.anchors;
-    this.activeLamp = room.lamp;
-    this.scene.add(room.group);
-    this.controls.target.set(...room.cameraTarget);
-    this.camera.position.set(...room.cameraPosition);
-    this.controls.update();
-    this.controls.saveState();
-    this.updateHotspotProjection(room.anchors);
-    this.renderScene();
-  }
-
-  private disposeRoomModel(): void {
-    if (!this.roomModel) return;
-    const geometries = new Set<THREE.BufferGeometry>();
-    const materials = new Set<THREE.Material>();
-    const textures = new Set<THREE.Texture>();
-    this.roomModel.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      geometries.add(object.geometry);
-      const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of meshMaterials) {
-        materials.add(material);
-        if (material.map) textures.add(material.map);
-      }
-    });
-    for (const geometry of geometries) geometry.dispose();
-    for (const material of materials) material.dispose();
-    for (const texture of textures) texture.dispose();
-    this.scene?.remove(this.roomModel);
-    this.roomModel.clear();
-    this.roomModel = undefined;
-    this.roomAnchors = undefined;
-    this.activeLamp = undefined;
-  }
-
   private resizeRenderer(): void {
     if (!this.renderer || !this.camera || this.disposed) return;
     const bounds = this.stageRef.nativeElement.getBoundingClientRect();
     const width = Math.max(1, Math.round(bounds.width));
     const height = Math.max(1, Math.round(bounds.height));
-    this.camera.aspect = width / height;
+    const viewHeight = 9.3;
+    const halfWidth = viewHeight * (width / height) / 2;
+    this.camera.left = -halfWidth;
+    this.camera.right = halfWidth;
+    this.camera.top = viewHeight / 2;
+    this.camera.bottom = -viewHeight / 2;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
     this.renderScene();
@@ -301,11 +399,11 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   private updateHotspotProjection(anchors?: ReadonlyMap<string, THREE.Vector3>): void {
-    if (!this.camera || !this.roomModel || !this.room) return;
-    const activeAnchors = anchors ?? this.roomAnchors;
+    if (!this.camera || !this.house || !this.room) return;
+    const activeAnchors = anchors ?? this.house.anchors;
     if (!activeAnchors) return;
     this.camera.updateMatrixWorld(true);
-    this.roomModel.updateMatrixWorld(true);
+    this.house.root.updateMatrixWorld(true);
     const projection: Record<string, ProjectedHotspot> = {};
     for (const hotspot of this.room.hotspots) {
       const anchor = activeAnchors.get(hotspot.id);
@@ -335,9 +433,67 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.controls?.dispose();
     this.controls = undefined;
     this.resizeObserver?.disconnect();
-    this.disposeRoomModel();
+    this.house?.dispose();
+    this.house = undefined;
     this.renderer?.dispose();
     this.renderer = undefined;
+  }
+
+  private roomsForHotspot(roomId: HouseRoomId): readonly HouseHotspot[] {
+    const room = this.roomsForId(roomId);
+    return room?.hotspots ?? [];
+  }
+
+  private roomsForId(roomId: HouseRoomId): HouseRoom | undefined {
+    // HOUSE_ROOMS is passed as the current room plus all other room IDs are resolved in the static content import below.
+    return this.allRooms.find((item) => item.id === roomId);
+  }
+
+  private readonly allRooms: readonly HouseRoom[] = HOUSE_ROOMS;
+
+  private getRoomPose(roomId: HouseRoomId): { camera: THREE.Vector3; target: THREE.Vector3 } {
+    const center = this.house?.zones.get(roomId)?.position ?? new THREE.Vector3();
+    if (roomId === 'entrance') {
+      const target = new THREE.Vector3(0, 1.55, 5.45);
+      const camera = new THREE.Vector3(6.2, 8.4, 13.2);
+      camera.sub(target).multiplyScalar(1.12).add(target);
+      return { camera, target };
+    }
+    const offset: Readonly<Record<Exclude<HouseRoomId, 'entrance'>, readonly [number, number, number]>> = {
+      living: [6.5, 6.2, 6.5], kitchen: [6.5, 6.2, 6.5], study: [6.5, 6.1, 6.5],
+      bedroom: [6.5, 6.1, 6.5], balcony: [5.4, 6.3, 6.1]
+    };
+    const target = center.clone().add(new THREE.Vector3(0, 1.2, 0));
+    const camera = center.clone().add(new THREE.Vector3(...offset[roomId]));
+    camera.sub(target).multiplyScalar(1.16).add(target);
+    return { camera, target };
+  }
+
+  private saveCurrentPose(): void {
+    if (!this.camera || !this.controls || this.viewMode() !== 'focus') return;
+    this.focusPoses.set(this.currentRoomId, { camera: this.camera.position.clone(), target: this.controls.target.clone() });
+  }
+
+  private animateToPose(cameraTarget: THREE.Vector3, lookTarget: THREE.Vector3, immediate: boolean): void {
+    if (!this.camera || !this.controls) return;
+    const token = ++this.transitionToken;
+    if (this.transitionFrame) cancelAnimationFrame(this.transitionFrame);
+    const startCamera = this.camera.position.clone();
+    const startTarget = this.controls.target.clone();
+    const duration = immediate ? 0 : 360;
+    const startTime = performance.now();
+    const tick = (now: number): void => {
+      if (token !== this.transitionToken || !this.camera || !this.controls || this.disposed) return;
+      const progress = duration === 0 ? 1 : Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      this.camera.position.lerpVectors(startCamera, cameraTarget, eased);
+      this.controls.target.lerpVectors(startTarget, lookTarget, eased);
+      this.controls.update();
+      if (progress < 1) this.transitionFrame = requestAnimationFrame(tick);
+      else this.transitionFrame = 0;
+    };
+    if (duration === 0) tick(startTime);
+    else this.transitionFrame = requestAnimationFrame(tick);
   }
 
 }

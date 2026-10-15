@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    899,
+    579,
+    964,
+    731
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.trailing-plant"
+}

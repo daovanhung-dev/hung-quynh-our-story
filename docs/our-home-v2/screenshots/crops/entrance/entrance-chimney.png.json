@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    654,
+    42,
+    785,
+    184
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.chimney"
+}

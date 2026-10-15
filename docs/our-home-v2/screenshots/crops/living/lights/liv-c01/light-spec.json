@@ -1,0 +1,27 @@
+{
+  "id": "LIV-C01",
+  "room": "living",
+  "label": "Side-table candle",
+  "sourceType": "decorative-emitter",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "point-or-small-area-light",
+  "sourceColorRgb": [
+    243,
+    172,
+    79
+  ],
+  "colorTemperatureEstimateKelvin": 1900,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "decorative",
+  "sourcePixelCenter": [
+    177,
+    528
+  ],
+  "confidenceNotes": "One candle on the round side table."
+}

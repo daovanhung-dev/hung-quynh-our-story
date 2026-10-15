@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    609,
+    432,
+    709,
+    553
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.lavender-planter"
+}

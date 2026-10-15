@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    207,
+    497,
+    260,
+    560
+  ],
+  "paddingPx": 32,
+  "assetId": "living.side-flowerpot"
+}

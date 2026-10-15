@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    130,
+    216,
+    236,
+    304
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.window-shelf-plant"
+}

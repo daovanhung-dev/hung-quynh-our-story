@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    746,
+    215,
+    888,
+    501
+  ],
+  "paddingPx": 32,
+  "assetId": "living.floor-lamp"
+}

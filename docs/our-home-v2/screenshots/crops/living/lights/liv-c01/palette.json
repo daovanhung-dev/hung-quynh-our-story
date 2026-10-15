@@ -1,0 +1,21 @@
+{
+  "id": "LIV-C01",
+  "sourceRGB": [
+    243,
+    172,
+    79
+  ],
+  "receiverRGB": [
+    174,
+    87,
+    36
+  ],
+  "sourceApproxKelvin": 1900,
+  "warmthNotes": "amber flame",
+  "confidence": "observed",
+  "samplingMethod": {
+    "source": "mean sRGB of 11x11 pixel patch centered at 177,528",
+    "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+  },
+  "physicalKelvinClaim": false
+}

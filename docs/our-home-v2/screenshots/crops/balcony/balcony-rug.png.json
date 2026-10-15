@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    171,
+    588,
+    770,
+    824
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.rug"
+}

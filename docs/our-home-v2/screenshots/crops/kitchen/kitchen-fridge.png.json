@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    752,
+    185,
+    950,
+    675
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.fridge"
+}

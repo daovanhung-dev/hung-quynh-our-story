@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    712,
+    804,
+    917,
+    942
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.pouf"
+}

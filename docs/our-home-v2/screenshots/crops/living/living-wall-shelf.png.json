@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    567,
+    105,
+    849,
+    359
+  ],
+  "paddingPx": 32,
+  "assetId": "living.wall-shelf"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    538,
+    104,
+    854,
+    370
+  ],
+  "paddingPx": 32,
+  "assetId": "living.shelf-planters"
+}

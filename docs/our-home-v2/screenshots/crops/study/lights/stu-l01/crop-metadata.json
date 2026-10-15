@@ -1,0 +1,26 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "roi": [
+    670,
+    332,
+    836,
+    573
+  ],
+  "fixtureBounds": {
+    "left": 688,
+    "top": 353,
+    "right": 804,
+    "bottom": 467,
+    "width": 116,
+    "height": 114
+  },
+  "regionBounds": {
+    "left": 638,
+    "top": 300,
+    "right": 868,
+    "bottom": 605,
+    "width": 230,
+    "height": 305
+  },
+  "paddingPx": 32
+}

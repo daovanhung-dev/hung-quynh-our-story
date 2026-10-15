@@ -1,0 +1,27 @@
+{
+  "id": "STU-L01",
+  "room": "study",
+  "label": "Brass desk lamp",
+  "sourceType": "electric-fixture",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "point-or-small-area-light",
+  "sourceColorRgb": [
+    253,
+    231,
+    135
+  ],
+  "colorTemperatureEstimateKelvin": 2700,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": true,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "hero",
+  "sourcePixelCenter": [
+    751,
+    417
+  ],
+  "confidenceNotes": "One electric desk lamp; warm area on desk and wall is baked into source image."
+}

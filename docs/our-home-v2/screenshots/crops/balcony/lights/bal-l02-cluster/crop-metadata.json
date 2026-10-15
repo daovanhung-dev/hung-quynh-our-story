@@ -1,0 +1,26 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "roi": [
+    404,
+    278,
+    560,
+    478
+  ],
+  "fixtureBounds": {
+    "left": 389,
+    "top": 275,
+    "right": 540,
+    "bottom": 435,
+    "width": 151,
+    "height": 160
+  },
+  "regionBounds": {
+    "left": 372,
+    "top": 246,
+    "right": 592,
+    "bottom": 510,
+    "width": 220,
+    "height": 264
+  },
+  "paddingPx": 32
+}

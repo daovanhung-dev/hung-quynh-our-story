@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    375,
+    662,
+    468,
+    727
+  ],
+  "paddingPx": 32,
+  "assetId": "living.coffee-books"
+}

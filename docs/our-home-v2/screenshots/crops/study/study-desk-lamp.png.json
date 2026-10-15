@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    656,
+    335,
+    791,
+    492
+  ],
+  "paddingPx": 32,
+  "assetId": "study.desk-lamp"
+}

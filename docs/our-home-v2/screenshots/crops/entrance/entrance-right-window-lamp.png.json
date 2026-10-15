@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    734,
+    369,
+    802,
+    448
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.right-window-lamp"
+}

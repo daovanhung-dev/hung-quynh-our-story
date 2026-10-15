@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    602,
+    116,
+    803,
+    343
+  ],
+  "paddingPx": 32,
+  "assetId": "living.shelf-books"
+}

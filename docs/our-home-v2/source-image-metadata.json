@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "sourceImages": [
+    {
+      "room": "entrance",
+      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "width": 1024,
+      "height": 1024,
+      "format": "webp",
+      "colorSpace": "srgb",
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 135370,
+      "sha256": "d878a3eb22603d911a23b4f037eaf1887cbc31ae6d33a95bd0fc432291c67f8c"
+    },
+    {
+      "room": "living",
+      "referenceFile": "public/our-home/rooms/living-isometric.webp",
+      "width": 1024,
+      "height": 1024,
+      "format": "webp",
+      "colorSpace": "srgb",
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 111098,
+      "sha256": "003e74104b52ddcfdff92ea9b285c0a2150f3f85c384a69b6bc23eab7296758b"
+    },
+    {
+      "room": "kitchen",
+      "referenceFile": "public/our-home/rooms/kitchen-isometric.webp",
+      "width": 1024,
+      "height": 1024,
+      "format": "webp",
+      "colorSpace": "srgb",
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 99020,
+      "sha256": "e5fcf26ad5818a5ebbafc51ed29524ae65ebdac215789fcae76af4ac11263d9a"
+    },
+    {
+      "room": "study",
+      "referenceFile": "public/our-home/rooms/study-isometric.webp",
+      "width": 1024,
+      "height": 1024,
+      "format": "webp",
+      "colorSpace": "srgb",
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 110522,
+      "sha256": "c7ad2257c36c36751c210829c610b00393c4b06ebd7d9996c2dba3fc788ec434"
+    },
+    {
+      "room": "bedroom",
+      "referenceFile": "public/our-home/rooms/bedroom-isometric.webp",
+      "width": 1024,
+      "height": 1024,
+      "format": "webp",
+      "colorSpace": "srgb",
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 95444,
+      "sha256": "10b161b7bb5f767dee2d920eb0484693ae7fab7dfc9e39255aff3e2c92406a06"
+    },
+    {
+      "room": "balcony",
+      "referenceFile": "public/our-home/rooms/balcony-isometric.webp",
+      "width": 1024,
+      "height": 1024,
+      "format": "webp",
+      "colorSpace": "srgb",
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 115502,
+      "sha256": "119817ad2a2fa82b58a3ad418e4f92814881b81eb8392863803288cca520a9f4"
+    }
+  ]
+}

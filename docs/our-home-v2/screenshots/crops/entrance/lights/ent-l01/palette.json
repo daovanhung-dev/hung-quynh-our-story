@@ -1,0 +1,21 @@
+{
+  "id": "ENT-L01",
+  "sourceRGB": [
+    242,
+    197,
+    113
+  ],
+  "receiverRGB": [
+    207,
+    130,
+    71
+  ],
+  "sourceApproxKelvin": 2700,
+  "warmthNotes": "warm amber",
+  "confidence": "observed",
+  "samplingMethod": {
+    "source": "mean sRGB of 11x11 pixel patch centered at 646,377",
+    "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+  },
+  "physicalKelvinClaim": false
+}

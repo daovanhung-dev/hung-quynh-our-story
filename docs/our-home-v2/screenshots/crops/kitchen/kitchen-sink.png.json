@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    226,
+    349,
+    414,
+    467
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.sink"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "BAL-L02-CLUSTER",
+  "room": "balcony",
+  "label": "Fairy-light bulbs on the tree",
+  "sourceType": "decorative-emitter",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "emissive-instances-plus-one-or-two-cluster-lights",
+  "sourceColorRgb": [
+    156,
+    64,
+    8
+  ],
+  "colorTemperatureEstimateKelvin": 2400,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "decorative",
+  "sourcePixelCenter": [
+    485,
+    372
+  ],
+  "confidenceNotes": "Five distinct bulbs can be picked out in the enlarged crop. A later model may use more emissive beads, with only one or two point lights."
+}

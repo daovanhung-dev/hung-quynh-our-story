@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    177,
+    630,
+    861,
+    876
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.fence"
+}

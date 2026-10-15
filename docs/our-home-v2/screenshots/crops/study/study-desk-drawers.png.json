@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    759,
+    530,
+    894,
+    693
+  ],
+  "paddingPx": 32,
+  "assetId": "study.desk-drawers"
+}

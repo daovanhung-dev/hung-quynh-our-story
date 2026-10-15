@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    219,
+    469,
+    820,
+    828
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.rose-duvet"
+}

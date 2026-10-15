@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    514,
+    42,
+    977,
+    665
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.right-wall"
+}

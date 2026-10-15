@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    361,
+    590,
+    776,
+    850
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.knit-throw"
+}

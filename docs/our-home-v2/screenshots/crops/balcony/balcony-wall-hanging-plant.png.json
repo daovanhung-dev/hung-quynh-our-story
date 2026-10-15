@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    113,
+    195,
+    240,
+    383
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.wall-hanging-plant"
+}

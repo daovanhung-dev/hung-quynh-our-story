@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "status": "visual-first-pass; landmark error and final product approval remain open",
+  "projection": "orthographic",
+  "referenceViewport": {
+    "width": 1024,
+    "height": 1024,
+    "orthographicViewHeight": 9.3,
+    "zoom": 1,
+    "near": 0.1,
+    "far": 90
+  },
+  "roomPoses": {
+    "entrance": {
+      "target": [0, 1.55, 5.45],
+      "camera": [6.944, 9.222, 14.13],
+      "sourceOffset": [6.2, 6.85, 7.75],
+      "offsetMultiplier": 1.12,
+      "notes": "Entry gable is shown; porch awning remains in exterior mode."
+    },
+    "living": {
+      "target": [0, 1.2, 2.5],
+      "camera": [7.54, 7, 10.04],
+      "sourceOffset": [6.5, 5, 6.5],
+      "offsetMultiplier": 1.16
+    },
+    "kitchen": {
+      "target": [6.4, 1.2, 2.5],
+      "camera": [13.94, 7, 10.04],
+      "sourceOffset": [6.5, 5, 6.5],
+      "offsetMultiplier": 1.16
+    },
+    "study": {
+      "target": [-6.4, 1.2, 2.5],
+      "camera": [1.14, 6.884, 10.04],
+      "sourceOffset": [6.5, 4.9, 6.5],
+      "offsetMultiplier": 1.16
+    },
+    "bedroom": {
+      "target": [-6.4, 1.2, -2.5],
+      "camera": [1.14, 6.884, 5.04],
+      "sourceOffset": [6.5, 4.9, 6.5],
+      "offsetMultiplier": 1.16
+    },
+    "balcony": {
+      "target": [0, 1.2, -2.5],
+      "camera": [6.264, 7.116, 4.576],
+      "sourceOffset": [5.4, 5.1, 6.1],
+      "offsetMultiplier": 1.16
+    }
+  },
+  "otherViews": {
+    "overview": {
+      "camera": [15.5, 27, 18],
+      "target": [0, 0.6, 0],
+      "zoom": 0.46
+    },
+    "exterior": {
+      "camera": [20, 18, 23],
+      "target": [0, 0.7, 0],
+      "zoom": 0.55
+    }
+  },
+  "limitations": [
+    "Per-room poses currently share a near-isometric azimuth and elevation; they have not been solved from image landmarks.",
+    "A single baked 2.5D image does not determine hidden geometry or physically exact lighting.",
+    "This file documents the implementation values and does not certify 100% pixel similarity."
+  ]
+}

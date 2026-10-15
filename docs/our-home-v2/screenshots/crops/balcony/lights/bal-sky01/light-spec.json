@@ -1,0 +1,27 @@
+{
+  "id": "BAL-SKY01",
+  "room": "balcony",
+  "label": "Crescent moon and surrounding sky",
+  "sourceType": "environmental-source",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "environment-or-emissive-mesh",
+  "sourceColorRgb": [
+    64,
+    50,
+    76
+  ],
+  "colorTemperatureEstimateKelvin": 7500,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "environment",
+  "sourcePixelCenter": [
+    826,
+    133
+  ],
+  "confidenceNotes": "Environmental moon. Distant skyline and river are handled as separate environmental detail."
+}

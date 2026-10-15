@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    820,
+    415,
+    972,
+    670
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.corner-posts"
+}

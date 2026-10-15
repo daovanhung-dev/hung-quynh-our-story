@@ -1,0 +1,21 @@
+{
+  "id": "KIT-L01",
+  "sourceRGB": [
+    143,
+    72,
+    48
+  ],
+  "receiverRGB": [
+    189,
+    128,
+    94
+  ],
+  "sourceApproxKelvin": 2900,
+  "warmthNotes": "warm cream",
+  "confidence": "observed",
+  "samplingMethod": {
+    "source": "mean sRGB of 11x11 pixel patch centered at 719,204",
+    "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+  },
+  "physicalKelvinClaim": false
+}

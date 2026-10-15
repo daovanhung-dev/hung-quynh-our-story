@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    620,
+    318,
+    755,
+    394
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.hanging-rail"
+}

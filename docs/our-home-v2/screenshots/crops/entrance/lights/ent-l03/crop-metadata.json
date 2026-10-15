@@ -1,0 +1,26 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "roi": [
+    675,
+    336,
+    850,
+    532
+  ],
+  "fixtureBounds": {
+    "left": 723,
+    "top": 369,
+    "right": 821,
+    "bottom": 471,
+    "width": 98,
+    "height": 102
+  },
+  "regionBounds": {
+    "left": 643,
+    "top": 304,
+    "right": 882,
+    "bottom": 564,
+    "width": 239,
+    "height": 260
+  },
+  "paddingPx": 32
+}

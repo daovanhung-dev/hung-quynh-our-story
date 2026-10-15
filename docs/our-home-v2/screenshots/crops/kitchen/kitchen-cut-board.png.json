@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    157,
+    361,
+    236,
+    477
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.cut-board"
+}

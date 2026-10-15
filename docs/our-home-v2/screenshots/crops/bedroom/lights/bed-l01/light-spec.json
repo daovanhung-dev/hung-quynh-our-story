@@ -1,0 +1,27 @@
+{
+  "id": "BED-L01",
+  "room": "bedroom",
+  "label": "Bedside globe lamp",
+  "sourceType": "electric-fixture",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "point-or-small-area-light",
+  "sourceColorRgb": [
+    209,
+    142,
+    69
+  ],
+  "colorTemperatureEstimateKelvin": 2700,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": true,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "hero",
+  "sourcePixelCenter": [
+    823,
+    548
+  ],
+  "confidenceNotes": "Single interior lamp on the nightstand."
+}

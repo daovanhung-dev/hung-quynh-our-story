@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    463,
+    413,
+    953,
+    745
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.rail-front"
+}

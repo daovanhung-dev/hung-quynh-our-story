@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    501,
+    467,
+    611,
+    510
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.stove-knobs"
+}

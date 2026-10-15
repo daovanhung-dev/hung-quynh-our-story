@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    48,
+    56,
+    503,
+    660
+  ],
+  "paddingPx": 32,
+  "assetId": "study.left-wall"
+}

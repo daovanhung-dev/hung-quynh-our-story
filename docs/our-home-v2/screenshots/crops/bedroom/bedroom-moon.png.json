@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    304,
+    169,
+    360,
+    223
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.moon"
+}

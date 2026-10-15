@@ -1,4 +1,19 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
+
+async function changedPixelRatio(before: Buffer, after: Buffer): Promise<number> {
+  const first = await sharp(before).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const second = await sharp(after).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (first.info.width !== second.info.width || first.info.height !== second.info.height) return 1;
+  let changed = 0;
+  for (let index = 0; index < first.data.length; index += first.info.channels) {
+    const difference = Math.abs(first.data[index] - second.data[index])
+      + Math.abs(first.data[index + 1] - second.data[index + 1])
+      + Math.abs(first.data[index + 2] - second.data[index + 2]);
+    if (difference > 24) changed += 1;
+  }
+  return changed / (first.info.width * first.info.height);
+}
 
 async function expectNoHorizontalOverflow(page: import('@playwright/test').Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -27,11 +42,13 @@ test('direct route opens the house and every room remains freely accessible', as
   await expect(page.locator('.scene-stage')).toHaveAttribute('data-room-id', 'living');
   const initialStatus = await expectSceneReady(page);
   await expect(page.locator('.scene-interactions .interaction-button')).toHaveCount(3);
+  const worldId = await page.locator('.scene-stage').getAttribute('data-house-instance-id');
+  expect(worldId).toBeTruthy();
   if (initialStatus === 'ready') {
     const initialView = await page.locator('.scene-stage').getAttribute('data-view-degrees');
-    await page.getByRole('button', { name: 'Xoay mô hình sang phải 45 độ' }).click();
+    await page.getByRole('button', { name: 'Xoay ngôi nhà sang phải 45 độ' }).click();
     await expect.poll(() => page.locator('.scene-stage').getAttribute('data-view-degrees')).not.toBe(initialView);
-    await page.getByRole('button', { name: 'Đưa mô hình về góc nhìn ban đầu' }).click();
+    await page.getByRole('button', { name: 'Đưa phòng về góc ảnh gốc' }).click();
   }
 
   for (const [id, title] of [
@@ -42,7 +59,10 @@ test('direct route opens the house and every room remains freely accessible', as
     await expect(page.locator('.scene-stage')).toHaveAttribute('data-room-id', id);
     const status = await expectSceneReady(page);
     await expect(page.locator('.scene-interactions .interaction-button')).toHaveCount(3);
-    if (status === 'ready') await expect(page.locator('.house-canvas')).toHaveAttribute('data-room-model', id);
+    if (status === 'ready') {
+      await expect(page.locator('.house-canvas')).toHaveAttribute('data-world-model', 'connected-house');
+      await expect(page.locator('.scene-stage')).toHaveAttribute('data-house-instance-id', worldId!);
+    }
     else await expect(page.locator('.room-art')).toHaveAttribute('data-room-art', id);
     await expect(page.getByText(new RegExp(title, 'i')).first()).toBeVisible();
 
@@ -93,21 +113,96 @@ test('welcome darkens the entrance and the greeting wakes the house before entry
   await expect.poll(() => wash.evaluate((element) => getComputedStyle(element, '::after').opacity)).toBe('0');
 });
 
-test('mobile users can turn the 3D room and still use its object actions', async ({ page }, testInfo) => {
+test('mobile users can change house views, turn the room and still use its object actions', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Runs in the mobile project.');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/our-home');
   await page.getByRole('button', { name: 'Bỏ qua lời chào' }).click();
+  const stage = page.locator('.scene-stage');
+  await expectSceneReady(page);
+  await page.getByRole('button', { name: 'Toàn nhà' }).click({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'overview');
+  const minimap = page.locator('[data-house-minimap]');
+  await expect(minimap).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  const worldId = await stage.getAttribute('data-house-instance-id');
+  await minimap.locator('[data-minimap-room="bedroom"]').tap();
+  await expect(stage).toHaveAttribute('data-focus-room', 'bedroom');
+  await expect(stage).toHaveAttribute('data-house-instance-id', worldId!);
+  await page.getByRole('button', { name: 'Toàn nhà' }).tap({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'overview');
+  await page.getByRole('button', { name: 'Ngoài nhà' }).click({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'exterior');
+  await page.getByRole('button', { name: 'Phòng này' }).click({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'focus');
   await page.locator('[data-room-nav="kitchen"]').tap();
   const status = await expectSceneReady(page);
   if (status === 'ready') {
     const initialView = await page.locator('.scene-stage').getAttribute('data-view-degrees');
-    await page.getByRole('button', { name: 'Xoay mô hình sang trái 45 độ' }).tap();
+    await page.getByRole('button', { name: 'Xoay ngôi nhà sang trái 45 độ' }).tap();
     await expect.poll(() => page.locator('.scene-stage').getAttribute('data-view-degrees')).not.toBe(initialView);
   }
   await page.locator('[data-hotspot-id="tea"]').tap();
   await expect(page.locator('.reveal-art--tea')).toBeVisible();
   await expect(page.locator('.scene-stage')).toHaveAttribute('data-room-id', 'kitchen');
+});
+
+test('one connected house persists while focus, overview and exterior cameras change', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'The mobile view controls are covered before room navigation.');
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/our-home');
+  await page.getByRole('button', { name: 'Bỏ qua lời chào' }).click();
+  await expectSceneReady(page);
+  const stage = page.locator('.scene-stage');
+  const worldId = await stage.getAttribute('data-house-instance-id');
+  expect(worldId).toBeTruthy();
+
+  for (const roomId of ['kitchen', 'bedroom', 'balcony', 'study', 'living']) {
+    await page.locator(`[data-room-nav="${roomId}"]`).click();
+    await expect(stage).toHaveAttribute('data-focus-room', roomId);
+    await expect(stage).toHaveAttribute('data-house-instance-id', worldId!);
+  }
+
+  // Room navigation scrolls toward the lower page; return to the scene controls below the sticky masthead.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Toàn nhà' }).click({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'overview');
+  const startingDegrees = Number(await stage.getAttribute('data-view-degrees'));
+  const rotateRight = page.getByRole('button', { name: 'Xoay ngôi nhà sang phải 45 độ' });
+  for (let turn = 0; turn < 8; turn += 1) await rotateRight.click({ noWaitAfter: true });
+  const completedDegrees = Number(await stage.getAttribute('data-view-degrees'));
+  const wraparoundDistance = Math.min(Math.abs(completedDegrees - startingDegrees), 360 - Math.abs(completedDegrees - startingDegrees));
+  expect(wraparoundDistance).toBeLessThanOrEqual(1);
+  await page.getByRole('button', { name: 'Ngoài nhà' }).click({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'exterior');
+  await page.getByRole('button', { name: 'Phòng này' }).click({ noWaitAfter: true });
+  await expect(stage).toHaveAttribute('data-view-mode', 'focus');
+  await expect(stage).toHaveAttribute('data-house-instance-id', worldId!);
+});
+
+test('overview minimap navigates to every room without rebuilding the connected house', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'The mobile scene controls are covered in the viewport matrix.');
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/our-home');
+  await page.getByRole('button', { name: 'Bỏ qua lời chào' }).click();
+  await expectSceneReady(page);
+  const stage = page.locator('.scene-stage');
+  const worldId = await stage.getAttribute('data-house-instance-id');
+  await page.getByRole('button', { name: 'Toàn nhà' }).click({ noWaitAfter: true });
+
+  const minimap = page.locator('[data-house-minimap]');
+  await expect(minimap).toBeVisible();
+  await expect(minimap.locator('[data-minimap-room]')).toHaveCount(6);
+  for (const roomId of ['bedroom', 'balcony', 'study', 'living', 'kitchen', 'entrance']) {
+    await minimap.locator(`[data-minimap-room="${roomId}"]`).click();
+    await expect(stage).toHaveAttribute('data-focus-room', roomId);
+    await expect(stage).toHaveAttribute('data-house-instance-id', worldId!);
+    if (roomId !== 'entrance') await page.getByRole('button', { name: 'Toàn nhà' }).click({ noWaitAfter: true });
+  }
 });
 
 test('missing room artwork shows a fallback and leaves room controls usable', async ({ page }) => {
@@ -274,9 +369,18 @@ test('kitchen, study, clocks and accessibility controls respond to mouse and key
   await expect(page.locator('[data-study-date]')).toContainText('Hôm nay ở Nhật');
   await expect(page.locator('[data-study-date]')).toContainText(/\d{2}:\d{2}/);
   const lamp = page.locator('[data-hotspot-id="desk-lamp"]');
+  const studyCanvas = page.locator('.house-canvas');
+  const lampOnImage = await studyCanvas.screenshot();
   await lamp.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toContainText('Đèn bàn đã đổi sáng');
+  const lampOffImage = await studyCanvas.screenshot();
+  expect(await changedPixelRatio(lampOnImage, lampOffImage)).toBeGreaterThan(0.0002);
+  await page.keyboard.press('Escape');
+  await lamp.click();
+  await expect(page.getByRole('dialog')).toContainText('Đèn bàn đã đổi sáng');
+  const restoredLampImage = await studyCanvas.screenshot();
+  expect(await changedPixelRatio(lampOffImage, restoredLampImage)).toBeGreaterThan(0.0002);
   await page.keyboard.press('Escape');
 
   await page.locator('[data-room-nav="balcony"]').click();

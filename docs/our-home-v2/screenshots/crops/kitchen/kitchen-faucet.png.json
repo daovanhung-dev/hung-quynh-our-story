@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    286,
+    332,
+    349,
+    397
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.faucet"
+}

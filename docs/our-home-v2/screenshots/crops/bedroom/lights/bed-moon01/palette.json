@@ -1,0 +1,21 @@
+{
+  "id": "BED-MOON01",
+  "sourceRGB": [
+    254,
+    238,
+    197
+  ],
+  "receiverRGB": [
+    165,
+    114,
+    107
+  ],
+  "sourceApproxKelvin": 7000,
+  "warmthNotes": "pale moonlight",
+  "confidence": "observed",
+  "samplingMethod": {
+    "source": "mean sRGB of 11x11 pixel patch centered at 334,234",
+    "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+  },
+  "physicalKelvinClaim": false
+}

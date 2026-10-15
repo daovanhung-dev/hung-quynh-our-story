@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    563,
+    464,
+    652,
+    582
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.clock-japan"
+}

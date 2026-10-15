@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    500,
+    121,
+    691,
+    265
+  ],
+  "paddingPx": 32,
+  "assetId": "study.wall-shelf"
+}

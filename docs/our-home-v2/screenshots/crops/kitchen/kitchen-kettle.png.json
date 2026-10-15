@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    510,
+    331,
+    591,
+    417
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.kettle"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    103,
+    112,
+    411,
+    409
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.curtains"
+}

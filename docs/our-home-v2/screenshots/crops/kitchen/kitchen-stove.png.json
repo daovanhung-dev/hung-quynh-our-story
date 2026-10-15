@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    474,
+    367,
+    619,
+    598
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.stove"
+}

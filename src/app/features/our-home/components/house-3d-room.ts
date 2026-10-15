@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { HouseRoomId } from '../models/our-home.model';
 
 export interface House3DRoom {
@@ -24,6 +25,8 @@ class RoomBuilder {
   readonly group = new THREE.Group();
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly textures = new Map<string, THREE.CanvasTexture>();
+
+  constructor(readonly includeShell = true) {}
 
   material(color: string, roughness = 0.82, emissive = '#000000', emissiveIntensity = 0): THREE.MeshStandardMaterial {
     const key = `${color}|${roughness}|${emissive}|${emissiveIntensity}`;
@@ -59,13 +62,53 @@ class RoomBuilder {
   }
 
   box(parent: THREE.Object3D, name: string, position: XYZ, size: Size3, color: string, hotspotId?: string, roughness = 0.82): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), this.material(color, roughness));
+    const smallestSide = Math.min(...size);
+    const bevel = Math.min(0.065, smallestSide * 0.22);
+    const geometry = smallestSide > 0.035
+      ? new RoundedBoxGeometry(...size, 3, bevel)
+      : new THREE.BoxGeometry(...size);
+    const mesh = new THREE.Mesh(geometry, this.material(color, roughness));
     return this.place(parent, mesh, name, position, hotspotId);
   }
 
   texturedBox(parent: THREE.Object3D, name: string, position: XYZ, size: Size3, material: THREE.MeshStandardMaterial, hotspotId?: string): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    const smallestSide = Math.min(...size);
+    const bevel = Math.min(0.065, smallestSide * 0.22);
+    const geometry = smallestSide > 0.035
+      ? new RoundedBoxGeometry(...size, 3, bevel)
+      : new THREE.BoxGeometry(...size);
+    const mesh = new THREE.Mesh(geometry, material);
     return this.place(parent, mesh, name, position, hotspotId);
+  }
+
+  fabricBox(parent: THREE.Object3D, name: string, position: XYZ, size: Size3, color: string, hotspotId?: string): THREE.Mesh {
+    const smallestSide = Math.min(...size);
+    const radius = Math.min(0.12, smallestSide * 0.38);
+    const geometry = smallestSide > 0.035
+      ? new RoundedBoxGeometry(...size, 4, radius)
+      : new THREE.BoxGeometry(...size);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
+  }
+
+  fabricCylinder(parent: THREE.Object3D, name: string, position: XYZ, radiusTop: number, radiusBottom: number, height: number, color: string, hotspotId?: string): THREE.Mesh {
+    const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 28);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
+  }
+
+  fabricSphere(parent: THREE.Object3D, name: string, position: XYZ, radius: number, color: string, scale: Size3 = [1, 1, 1], hotspotId?: string): THREE.Mesh {
+    const geometry = new THREE.SphereGeometry(radius, 20, 14);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.set(...scale);
+    return this.place(parent, mesh, name, position, hotspotId);
+  }
+
+  drapedFabric(parent: THREE.Object3D, name: string, position: XYZ, size: readonly [number, number], top: number, color: string, hotspotId?: string): THREE.Mesh {
+    const geometry = createDrapedFabricGeometry(size[0], size[1], top);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
   sphere(parent: THREE.Object3D, name: string, position: XYZ, radius: number, color: string, scale: Size3 = [1, 1, 1], hotspotId?: string, roughness = 0.76): THREE.Mesh {
@@ -163,7 +206,61 @@ function rugPaint(colors: readonly string[], pattern: 'floral' | 'stripe' | 'dia
   };
 }
 
+function fabricPaint(context: CanvasRenderingContext2D, size: number, baseColor: string): void {
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, size, size);
+  for (let offset = 0; offset < size; offset += 5) {
+    context.strokeStyle = offset % 10 === 0 ? 'rgba(255,245,231,.13)' : 'rgba(84,53,62,.055)';
+    context.lineWidth = 1;
+    context.beginPath(); context.moveTo(offset, 0); context.lineTo(offset, size); context.stroke();
+    context.strokeStyle = offset % 10 === 0 ? 'rgba(255,245,231,.09)' : 'rgba(84,53,62,.045)';
+    context.beginPath(); context.moveTo(0, offset); context.lineTo(size, offset); context.stroke();
+  }
+  for (let index = 0; index < 150; index += 1) {
+    const x = (index * 73) % size;
+    const y = (index * 139) % size;
+    context.fillStyle = index % 2 ? 'rgba(255,255,255,.11)' : 'rgba(88,58,64,.08)';
+    context.fillRect(x, y, 2, 2);
+  }
+}
+
+function createDrapedFabricGeometry(width: number, depth: number, top: number): THREE.BufferGeometry {
+  const columns = 20;
+  const rows = 16;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const v = row / rows;
+    for (let column = 0; column <= columns; column += 1) {
+      const u = column / columns;
+      const edge = Math.max(0, 1 - Math.min(u, 1 - u, v, 1 - v) / 0.12);
+      const softWave = Math.sin(u * Math.PI * 6 + v * Math.PI * 2) * 0.025
+        + Math.sin(v * Math.PI * 5 - u * Math.PI * 3) * 0.018;
+      const sag = edge * edge * 0.17;
+      positions.push((u - 0.5) * width, top + softWave - sag, (v - 0.5) * depth);
+      uvs.push(u, v);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const a = row * (columns + 1) + column;
+      const b = a + 1;
+      const c = a + columns + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function addShell(b: RoomBuilder, floor = '#d9b7a1'): void {
+  if (!b.includeShell) return;
   b.box(b.group, 'deep plum display base', [0, -.36, 0], [6.64, .32, 5.2], palette.deepPlum);
   b.box(b.group, 'thin brass base inlay', [0, -.17, 0], [6.58, .055, 5.14], palette.gold, undefined, .5);
   b.box(b.group, 'painted room floor', [0, -.055, 0], [6.42, .2, 4.98], floor);
@@ -281,18 +378,26 @@ function addShelf(b: RoomBuilder, x: number, y: number, z: number, width: number
 }
 
 function addLamp(b: RoomBuilder, x: number, z: number, hotspotId: string, on: boolean, kind: 'table' | 'floor' = 'table'): THREE.PointLight {
+  let shade: THREE.Mesh;
   if (kind === 'floor') {
     b.cylinder(b.group, `${hotspotId} heavy lamp foot`, [x, .17, z], .33, .35, .12, palette.darkWood, hotspotId);
     b.cylinder(b.group, `${hotspotId} tall brass stem`, [x, 1.04, z], .035, .035, 1.72, palette.gold, hotspotId, 8);
-    b.cylinder(b.group, `${hotspotId} broad linen shade`, [x, 1.92, z], .25, .48, .48, palette.cream, hotspotId, 12);
+    shade = b.cylinder(b.group, `${hotspotId} broad linen shade`, [x, 1.92, z], .25, .48, .48, palette.cream, hotspotId, 12);
   } else {
-    b.cylinder(b.group, `${hotspotId} lamp base`, [x, 1.22, z], .2, .25, .12, palette.gold, hotspotId);
-    b.cylinder(b.group, `${hotspotId} lamp stem`, [x, 1.48, z], .035, .04, .45, palette.darkWood, hotspotId, 8);
-    b.cylinder(b.group, `${hotspotId} pleated linen shade`, [x, 1.79, z], .24, .4, .42, palette.cream, hotspotId, 12);
+    b.cylinder(b.group, `${hotspotId} lamp base`, [x, 1.2, z], .15, .19, .1, palette.gold, hotspotId);
+    b.cylinder(b.group, `${hotspotId} lamp stem`, [x, 1.4, z], .027, .032, .32, palette.darkWood, hotspotId, 8);
+    shade = b.cylinder(b.group, `${hotspotId} pleated linen shade`, [x, 1.62, z], .17, .29, .31, palette.cream, hotspotId, 12);
   }
-  const point = new THREE.PointLight('#ffd596', on ? 1.4 : .08, 5.5, 2);
+  const shadeMaterial = (shade.material as THREE.MeshStandardMaterial).clone();
+  shadeMaterial.emissive.set('#ffd596');
+  shadeMaterial.emissiveIntensity = on ? .78 : .04;
+  shade.material = shadeMaterial;
+  const point = new THREE.PointLight('#ffd596', on ? (kind === 'floor' ? 1.4 : .72) : .08, kind === 'floor' ? 5.5 : 3.2, 2);
   point.name = hotspotId;
-  point.position.set(x, kind === 'floor' ? 1.72 : 1.68, z);
+  point.position.set(x, kind === 'floor' ? 1.72 : 1.62, z);
+  point.userData['emissiveObject'] = shadeMaterial;
+  point.userData['onEmissiveIntensity'] = .78;
+  point.userData['offEmissiveIntensity'] = .04;
   b.group.add(point);
   return point;
 }
@@ -324,13 +429,26 @@ function addChair(b: RoomBuilder, x: number, z: number, upholstery: string, hots
 }
 
 function addPillow(b: RoomBuilder, x: number, y: number, z: number, color: string, hotspotId?: string, heart = false): void {
-  b.box(b.group, heart ? 'heart-shaped accent cushion' : 'soft stitched pillow', [x, y, z], [.74, .23, .56], color, hotspotId);
+  b.fabricBox(b.group, heart ? 'flower-shaped accent cushion' : 'soft woven pillow', [x, y, z], [.74, .23, .56], color, hotspotId);
   b.box(b.group, 'pillow seam top', [x, y + .122, z], [.56, .012, .016], '#f3e2d3', hotspotId);
   if (heart) {
-    b.sphere(b.group, 'pillow heart upper left', [x - .1, y + .18, z + .05], .13, palette.rose, [1.2, .75, .4], hotspotId);
-    b.sphere(b.group, 'pillow heart upper right', [x + .1, y + .18, z + .05], .13, palette.rose, [1.2, .75, .4], hotspotId);
-    b.box(b.group, 'pillow heart point', [x, y + .12, z + .05], [.2, .2, .1], palette.rose, hotspotId).rotation.z = Math.PI / 4;
+    for (let petal = 0; petal < 6; petal += 1) {
+      const angle = petal * Math.PI / 3;
+      const flower = b.sphere(b.group, `flower pillow petal ${petal + 1}`, [x + Math.cos(angle) * .13, y + .18, z + .05 + Math.sin(angle) * .13], .11, '#d98f97', [.92, .42, .72], hotspotId);
+      flower.rotation.y = -angle;
+    }
+    b.sphere(b.group, 'flower pillow golden center', [x, y + .205, z + .05], .07, '#e7c08a', [.9, .48, .9], hotspotId);
   }
+}
+
+function addFlowerPillow(b: RoomBuilder, x: number, y: number, z: number, hotspotId: string): void {
+  b.fabricBox(b.group, 'cream flower pillow cushion', [x, y, z], [.56, .2, .5], '#f4e6d7', hotspotId);
+  for (let petal = 0; petal < 7; petal += 1) {
+    const angle = petal * Math.PI * 2 / 7;
+    const bloom = b.sphere(b.group, `rose flower pillow petal ${petal + 1}`, [x + Math.cos(angle) * .12, y + .14, z + Math.sin(angle) * .12], .09, '#d88d97', [.9, .4, .72], hotspotId);
+    bloom.rotation.y = -angle;
+  }
+  b.sphere(b.group, 'flower pillow warm center', [x, y + .17, z], .06, '#e4bd79', [.9, .5, .9], hotspotId);
 }
 
 function addClockOnTable(b: RoomBuilder, x: number, z: number, radius: number, id: string, color: string): void {
@@ -482,33 +600,50 @@ function addSofa(b: RoomBuilder, x: number, z: number): void {
 function addLiving(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   addShell(b, '#d5b69c');
   addRug(b, 'living room', .1, .72, 3.9, 2.45, ['#b57473', '#e8c5a5', '#f3dfbd']);
-  addArt(b, -2.25, 2.55, -2.26, .72, .96, 'pressed flower picture', 'botanical', ['#d7c9a9', '#536d5e', '#d08876', '#e5c382'], 'photo-wall');
-  addArt(b, -1.26, 2.55, -2.26, .72, .96, 'sunset hills picture', 'landscape', ['#edd5b7', '#d99977', '#647987', '#879b79'], 'photo-wall');
-  addArt(b, -.27, 2.55, -2.26, .72, .96, 'pale rose flower picture', 'botanical', ['#e3d2c5', '#607f6a', '#c87e87', '#e8b86b'], 'photo-wall');
+  addArt(b, -2.43, 2.52, -2.26, .5, .7, 'small pressed flower picture', 'botanical', ['#d7c9a9', '#536d5e', '#d08876', '#e5c382'], 'photo-wall');
+  addArt(b, -1.67, 2.55, -2.26, .62, .88, 'small sunset hills picture', 'landscape', ['#edd5b7', '#d99977', '#647987', '#879b79'], 'photo-wall');
+  addArt(b, -.48, 2.58, -2.26, .9, 1.12, 'large pale rose flower picture', 'botanical', ['#e3d2c5', '#607f6a', '#c87e87', '#e8b86b'], 'photo-wall');
+  addArt(b, .83, 2.55, -2.26, .62, .88, 'right landscape picture', 'landscape', ['#e9d9c1', '#d6a582', '#5e7280', '#7b9278'], 'photo-wall');
+  addArt(b, 1.83, 2.52, -2.26, .5, .7, 'right botanical picture', 'botanical', ['#e7d8c6', '#5b7766', '#c78981', '#e4bd7a'], 'photo-wall');
   addSofa(b, -.52, -.83);
   addTable(b, .28, .77, 1.72, 1.06, .66, palette.lightWood);
-  b.box(b.group, 'tea tray on coffee table', [.28, .75, .75], [.72, .045, .48], '#d5b78f');
-  b.cylinder(b.group, 'porcelain teacup', [.07, .85, .72], .13, .15, .2, palette.paper, undefined, 14);
-  b.cylinder(b.group, 'tea inside cup', [.07, .96, .72], .105, .105, .012, '#8a5b4a', undefined, 14);
-  b.cylinder(b.group, 'turntable console base', [2.15, .65, -.9], .44, .48, 1.1, palette.wood, undefined, 8).scale.set(1.45, 1, .72);
+  b.box(b.group, 'record player walnut plinth on coffee table', [.3, .82, .69], [1.06, .16, .77], palette.wood, 'record-player');
+  b.box(b.group, 'record player cream control panel', [.3, .91, .69], [.94, .025, .64], '#dec8aa', 'record-player');
+  b.cylinder(b.group, 'black vinyl record on coffee table', [.17, .94, .67], .31, .31, .022, '#242632', 'record-player', 28);
+  b.cylinder(b.group, 'record center label', [.17, .956, .67], .09, .09, .018, '#d59b85', 'record-player', 18);
+  b.cylinder(b.group, 'turntable spindle', [.17, .972, .67], .025, .025, .035, palette.gold, 'record-player', 10);
+  b.box(b.group, 'turntable tonearm', [.49, .98, .53], [.4, .025, .025], palette.gold, 'record-player').rotation.y = -.52;
+  b.sphere(b.group, 'turntable stylus', [.35, .99, .57], .04, palette.cream, [.8, .5, .8], 'record-player');
+  b.box(b.group, 'open record player lid', [.3, 1.18, .22], [1.08, .025, .58], '#b77d72', 'record-player').rotation.x = -.72;
+  b.cylinder(b.group, 'porcelain teacup beside player', [.88, .87, 1.02], .12, .14, .18, palette.paper, undefined, 14);
+  b.cylinder(b.group, 'tea inside coffee-table cup', [.88, .969, 1.02], .1, .1, .012, '#8a5b4a', undefined, 14);
+  addBooks(b, -.34, .75, 1.02, 2, true);
+  const coffeeCandle = b.cylinder(b.group, 'coffee-table candle glass', [-.34, .86, .43], .11, .13, .19, '#efe2cc', undefined, 14);
+  const coffeeCandleMaterial = coffeeCandle.material as THREE.MeshStandardMaterial;
+  coffeeCandleMaterial.emissive.set('#d77935'); coffeeCandleMaterial.emissiveIntensity = .32;
+  const coffeeFlame = new THREE.PointLight('#ffc47d', .16, 1.35, 2); coffeeFlame.name = 'LIV-C02-coffee-candle'; coffeeFlame.position.set(-.34, .99, .43); b.group.add(coffeeFlame);
+  const sideCandle = b.cylinder(b.group, 'side-table candle glass', [-1.92, .9, .18], .12, .14, .22, '#f0e4d0', undefined, 14);
+  const sideCandleMaterial = sideCandle.material as THREE.MeshStandardMaterial;
+  sideCandleMaterial.emissive.set('#d77935'); sideCandleMaterial.emissiveIntensity = .3;
+  const sideFlame = new THREE.PointLight('#ffc47d', .13, 1.2, 2); sideFlame.name = 'LIV-C01-side-candle'; sideFlame.position.set(-1.92, 1.04, .18); b.group.add(sideFlame);
   for (let y of [.4, .85]) b.box(b.group, `console shelf at ${y}`, [2.15, y, -.55], [1.2, .075, .56], palette.darkWood);
-  b.box(b.group, 'record player wood plinth', [2.15, 1.3, -.95], [1.38, .18, .94], palette.plum, 'record-player');
-  b.cylinder(b.group, 'black vinyl record', [2.02, 1.405, -.96], .38, .38, .025, '#242632', 'record-player', 24);
-  b.cylinder(b.group, 'vinyl center label', [2.02, 1.423, -.96], .11, .11, .018, '#d59b85', 'record-player', 18);
-  b.box(b.group, 'turntable tonearm', [2.37, 1.45, -.8], [.48, .035, .035], palette.gold, 'record-player').rotation.y = -.64;
-  b.sphere(b.group, 'turntable stylus', [2.2, 1.46, -.93], .055, palette.cream, [.8, .5, .8], 'record-player');
   addBooks(b, 1.7, .34, -.52, 4);
-  addPlant(b, 2.65, -1.28, 'flowers');
+  addPlant(b, 2.65, -1.28, 'broad');
   addChair(b, 2.12, .68, '#778f83', undefined, false);
   addPillow(b, 2.12, 1.52, .33, '#e6c19f');
-  addLamp(b, -2.48, -.65, 'living-floor-lamp', true, 'floor');
-  b.box(b.group, 'console with framed snapshot', [-2.54, .65, .08], [.65, .92, .54], palette.wood);
-  addArt(b, -2.54, 1.28, -.17, .42, .48, 'small portrait on console', 'botanical', ['#f2ddc5', '#829984', '#d18380', '#e3bf72']);
-  addPlant(b, -2.53, .83, 'broad');
+  addLamp(b, 2.58, -.25, 'living-floor-lamp', true, 'floor');
+  b.fabricBox(b.group, 'rose throw over the reading chair arm', [2.47, 1.25, .88], [.35, .68, .44], '#c9878a');
+  for (let i = 0; i < 4; i += 1) b.box(b.group, `chair throw fringe ${i}`, [2.35 + i * .08, .9, 1.08], [.025, .18, .025], '#edc2b5');
+  b.fabricCylinder(b.group, 'round rose knitted floor pouf', [-1.18, .32, 1.57], .46, .5, .46, '#b97078');
+  b.fabricSphere(b.group, 'pouf soft woven domed top', [-1.18, .53, 1.57], .43, '#c27b82', [1, .3, 1]);
+  b.box(b.group, 'right-side console with framed snapshot', [2.42, .65, -.99], [1.16, .92, .58], palette.wood);
+  b.box(b.group, 'right-side console top', [2.42, 1.13, -.99], [1.28, .12, .68], palette.lightWood);
+  addArt(b, 2.12, 1.54, -1.14, .38, .46, 'small portrait on console', 'botanical', ['#f2ddc5', '#829984', '#d18380', '#e3bf72']);
+  addLamp(b, 2.62, -1.12, 'living-console-lamp', true, 'table');
   addShelf(b, 2.72, 1.52, -1.98, .78, 3);
-  anchors.set('photo-wall', new THREE.Vector3(-1.25, 2.55, -2.1));
+  anchors.set('photo-wall', new THREE.Vector3(-.3, 2.58, -2.1));
   anchors.set('sofa', new THREE.Vector3(-.52, 1.34, -.2));
-  anchors.set('record-player', new THREE.Vector3(2.05, 1.48, -.36));
+  anchors.set('record-player', new THREE.Vector3(.3, 1.04, .69));
 }
 
 function addKitchen(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
@@ -552,16 +687,28 @@ function addKitchen(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   }
   b.box(b.group, 'cream extractor hood canopy', [.15, 2.69, -2.12], [1.56, .22, .7], '#e8ddcd');
   b.box(b.group, 'extractor vent chimney', [.15, 3.02, -2.25], [.54, .52, .32], '#d7c9b6');
+  // Rose pendant is a distinct main fixture above the breakfast table.
+  b.cylinder(b.group, 'rose pendant ceiling canopy', [.92, 3.08, .58], .12, .14, .08, palette.gold, undefined, 12);
+  b.cylinder(b.group, 'rose pendant fabric shade', [.92, 2.66, .58], .18, .42, .48, '#d98c91', undefined, 16);
+  b.sphere(b.group, 'rose pendant glowing bulb', [.92, 2.38, .58], .085, '#ffe0a4', [.9, .9, .9], undefined, .4);
+  const pendantLight = new THREE.PointLight('#ffd79c', .68, 5, 2);
+  pendantLight.name = 'KIT-L01-rose-pendant'; pendantLight.position.set(.92, 2.34, .58); b.group.add(pendantLight);
   b.box(b.group, 'hanging utensil rail', [1.34, 2.04, -2.06], [1.12, .07, .08], palette.darkWood);
   for (let i = 0; i < 4; i += 1) {
     const x = .95 + i * .27;
     b.box(b.group, `utensil hook ${i}`, [x, 1.93, -2.06], [.025, .2, .025], palette.gold);
     b.box(b.group, `hanging kitchen tool ${i}`, [x, 1.76, -2.02], [.12, .3, .04], i % 2 ? palette.darkWood : '#89959a');
   }
-  // Tall cream fridge with freezer split, handle and hand pinned note.
-  b.box(b.group, 'tall mint refrigerator cabinet', [2.53, 1.61, -1.65], [.98, 3.08, 1.02], '#d5e2d8', 'fridge-note');
-  b.box(b.group, 'refrigerator freezer door', [2.53, 2.53, -1.08], [.84, .95, .08], '#e8eee2', 'fridge-note');
-  b.box(b.group, 'refrigerator lower door', [2.53, 1.34, -1.08], [.84, 1.36, .08], '#edf1e7', 'fridge-note');
+  // Two hanging pans, matching the two silhouettes visible in the source image.
+  for (const [i, x, radius] of [[0, 1.78, .19], [1, 2.2, .15]] as const) {
+    const pan = b.cylinder(b.group, `hanging pan ${i + 1} dark enamel bowl`, [x, 2.34, -2.03], radius, radius, .07, '#45424a', undefined, 18);
+    pan.rotation.x = Math.PI / 2;
+    b.box(b.group, `hanging pan ${i + 1} handle`, [x + radius + .13, 2.34, -2.025], [.3, .045, .045], palette.darkWood).rotation.z = -.08;
+  }
+  // Tall pale-cream fridge with freezer split, handle and hand pinned note.
+  b.box(b.group, 'tall pale cream refrigerator cabinet', [2.53, 1.61, -1.65], [.98, 3.08, 1.02], '#e9e2d4', 'fridge-note');
+  b.box(b.group, 'refrigerator freezer door', [2.53, 2.53, -1.08], [.84, .95, .08], '#f5efe3', 'fridge-note');
+  b.box(b.group, 'refrigerator lower door', [2.53, 1.34, -1.08], [.84, 1.36, .08], '#f2ecdf', 'fridge-note');
   b.box(b.group, 'refrigerator brass handle', [2.17, 1.75, -.99], [.055, .73, .07], palette.gold, 'fridge-note');
   b.box(b.group, 'pinned square fridge message', [2.74, 2.0, -.99], [.43, .46, .045], palette.paper, 'fridge-note');
   b.box(b.group, 'fridge note pink ribbon', [2.74, 2.0, -.96], [.035, .39, .025], palette.rose, 'fridge-note');
@@ -572,9 +719,11 @@ function addKitchen(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
     b.cylinder(b.group, 'white ceramic dinner plate', [x, .85, 1.23], .25, .25, .035, palette.white, 'two-plates', 18);
     b.cylinder(b.group, 'plate inner groove', [x, .874, 1.23], .18, .18, .012, '#d9cab2', 'two-plates', 18);
     b.cylinder(b.group, 'linen napkin roll', [x + .24, .91, 1.23], .045, .045, .21, '#e7b49e', 'two-plates', 10).rotation.z = Math.PI / 2;
+    b.cylinder(b.group, 'matching white breakfast cup', [x - .25, .97, 1.23], .075, .09, .18, palette.white, 'two-plates', 14);
+    b.cylinder(b.group, 'tea inside breakfast cup', [x - .25, 1.064, 1.23], .063, .063, .012, '#8a5947', 'two-plates', 14);
   }
-  addChair(b, .93, 2.0, '#cf9980');
-  addChair(b, .93, .38, '#879c88');
+  addChair(b, -.08, 1.34, '#cf9980');
+  addChair(b, 1.93, 1.34, '#879c88');
   addRug(b, 'kitchen striped', .15, .42, 2.9, 1.02, ['#c98576', '#eed9bb', '#9a5660'], 'stripe');
   // Tea set sits where the tea hotspot points, on the clear counter beside the range.
   b.cylinder(b.group, 'rose glazed tea pot body', [-.63, 1.47, -1.45], .23, .29, .36, '#c66d75', 'tea', 14);
@@ -593,9 +742,17 @@ function addDeskLamp(b: RoomBuilder, x: number, z: number, id: string, on: boole
   b.cylinder(b.group, 'brass desk lamp weighted foot', [x, 1.18, z], .2, .28, .08, palette.gold, id, 16);
   const lower = b.cylinder(b.group, 'desk lamp articulated lower arm', [x - .06, 1.38, z], .035, .035, .42, palette.gold, id, 8); lower.rotation.z = -.42;
   const upper = b.cylinder(b.group, 'desk lamp upper arm', [x - .25, 1.68, z], .03, .03, .4, palette.darkWood, id, 8); upper.rotation.z = .66;
-  b.cylinder(b.group, 'enamel desk lamp shade', [x - .37, 1.88, z], .19, .29, .26, '#e4bd78', id, 12).rotation.z = .5;
+  const shade = b.cylinder(b.group, 'enamel desk lamp shade', [x - .37, 1.88, z], .19, .29, .26, '#e4bd78', id, 12);
+  shade.rotation.z = .5;
+  const shadeMaterial = (shade.material as THREE.MeshStandardMaterial).clone();
+  shadeMaterial.emissive.set('#ffd596');
+  shadeMaterial.emissiveIntensity = on ? .78 : .04;
+  shade.material = shadeMaterial;
   const light = new THREE.PointLight('#ffe0a7', on ? 1.65 : .06, 4.2, 2);
   light.name = 'desk-lamp'; light.position.set(x - .34, 1.76, z + .04); b.group.add(light);
+  light.userData['emissiveObject'] = shadeMaterial;
+  light.userData['onEmissiveIntensity'] = .78;
+  light.userData['offEmissiveIntensity'] = .04;
   return light;
 }
 
@@ -604,12 +761,16 @@ function addStudy(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn: b
   addRug(b, 'study', -.25, .55, 3.6, 2.35, ['#788c7b', '#ddc9a6', '#f1e0c7'], 'diamond');
   addWindow(b, -1.92, 2.3, -2.26, 1.4, 1.32, 'window', true);
   addCurtains(b, -1.92, 2.3, -2.36, 1.4, 1.3);
-  // Deep desk, side drawers, brass pulls, paper stack and open notebook.
+  // Deep desk, three drawers on its right pedestal, brass pulls, paper stack and open notebook.
   b.box(b.group, 'solid writing desk pedestal', [.66, .65, -.62], [2.74, .92, .95], '#956851');
   b.box(b.group, 'writing desk polished oak top', [.66, 1.2, -.62], [3.02, .15, 1.18], '#c39470');
   b.box(b.group, 'left desk drawer', [-.11, .78, -.1], [.55, .28, .08], '#b78362');
-  b.box(b.group, 'right desk drawer', [.61, .78, -.1], [.55, .28, .08], '#b78362');
-  for (const x of [-.11, .61]) b.sphere(b.group, `drawer brass pull ${x}`, [x, .79, -.04], .045, palette.gold, [.8, .8, .5]);
+  b.sphere(b.group, 'left drawer brass pull', [-.11, .79, -.04], .045, palette.gold, [.8, .8, .5]);
+  for (const [i, y] of [.43, .71, .99].entries()) {
+    b.box(b.group, `right desk drawer ${i + 1}`, [1.32, y, -.1], [.7, .23, .08], '#b78362');
+    b.box(b.group, `right drawer inset ${i + 1}`, [1.32, y, -.052], [.58, .15, .02], '#c99975');
+    b.sphere(b.group, `right drawer brass pull ${i + 1}`, [1.32, y, -.035], .04, palette.gold, [.8, .8, .5]);
+  }
   b.box(b.group, 'opened journal cover', [-.12, 1.31, -.43], [.88, .065, .64], '#7e5663', 'notebook');
   b.box(b.group, 'cream open journal pages', [-.12, 1.35, -.41], [.78, .018, .55], palette.paper, 'notebook');
   b.box(b.group, 'journal center binding', [-.12, 1.37, -.41], [.025, .018, .54], palette.rose, 'notebook');
@@ -654,38 +815,46 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
   addRug(b, 'bedroom rose and cream', -.08, .78, 3.65, 2.18, ['#b97883', '#f0d9c9', '#f5e4cf'], 'floral');
   addWindow(b, -2.03, 2.34, -2.27, 1.2, 1.45, undefined, true);
   addCurtains(b, -2.03, 2.34, -2.37, 1.2, 1.43);
-  // Large bed with carved headboard, layered bedding, piping, three pillows and quilted folded throw.
+  // Large bed with carved headboard, layered bedding, five visible pillows and quilted folded throw.
   b.box(b.group, 'dark rose bed plinth', [-.72, .38, .44], [3.34, .56, 2.48], '#79515d');
-  b.box(b.group, 'cream mattress', [-.72, .77, .39], [3.22, .3, 2.4], '#f8e8d7');
-  b.box(b.group, 'tall upholstered headboard', [-.72, 1.3, -.83], [3.36, 1.25, .18], '#a66e77');
+  b.fabricBox(b.group, 'cream mattress', [-.72, .77, .39], [3.22, .3, 2.4], '#f8e8d7');
+  b.fabricBox(b.group, 'tall upholstered headboard', [-.72, 1.26, -.83], [3.36, 1.08, .18], '#a66e77');
   b.box(b.group, 'headboard inset panel', [-.72, 1.33, -.72], [2.96, .92, .055], '#bd8790');
-  b.box(b.group, 'rose duvet cover', [-.72, 1.0, .72], [3.03, .17, 1.55], '#cc8491');
-  b.box(b.group, 'duvet cream top fold', [-.72, 1.1, .04], [3.04, .12, .42], '#f0d4ca');
-  b.box(b.group, 'knitted blush throw at foot', [-.72, 1.12, 1.58], [3.05, .15, .44], '#e7aaa7');
+  b.drapedFabric(b.group, 'soft rose duvet with loose edge drape', [-.72, 0, .72], [3.12, 1.7], 1.08, '#d98e9a', 'pillow');
+  b.fabricBox(b.group, 'duvet cream top fold', [-.72, 1.095, -.06], [3.04, .16, .42], '#f0d4ca');
+  b.fabricBox(b.group, 'knitted blush throw at foot', [-.72, 1.12, 1.58], [3.05, .15, .44], '#d58b91');
   for (let i = 0; i < 11; i += 1) b.box(b.group, `quilt stitch ${i}`, [-2.12 + i * .28, 1.205, 1.58], [.018, .012, .34], '#f1c8ba');
-  addPillow(b, -1.65, 1.13, -.39, '#fff5e5', 'pillow');
-  addPillow(b, -.77, 1.13, -.39, '#f0d6d0', 'pillow', true);
-  addPillow(b, .1, 1.13, -.39, '#fff1e2', 'pillow');
+  const bedPillows = [
+    { x: -1.57, y: 1.13, z: -.38, color: '#eab6b8', size: [1.02, .25, .63] as const, name: 'left rose sleeping pillow' },
+    { x: .13, y: 1.13, z: -.38, color: '#efc3c2', size: [1.02, .25, .63] as const, name: 'right rose sleeping pillow' },
+    { x: -.78, y: 1.18, z: -.22, color: '#f6eadc', size: [.88, .25, .57] as const, name: 'partly tucked ivory pillow' }
+  ] as const;
+  for (const pillow of bedPillows) {
+    const mesh = b.fabricBox(b.group, pillow.name, [pillow.x, pillow.y, pillow.z], pillow.size, pillow.color, 'pillow');
+    mesh.rotation.z = pillow.x < -.8 ? -.035 : .025;
+  }
+  b.fabricBox(b.group, 'cream textured accent pillow', [-1.17, 1.26, -.02], [.72, .24, .5], '#f5e8d8', 'pillow');
+  addFlowerPillow(b, -.47, 1.28, -.005, 'pillow');
   // Matching bedside cabinet with drawer, keepsake box and shaded night light.
-  b.box(b.group, 'bedside cabinet carcass', [1.72, .67, -.19], [.92, .91, .79], palette.wood, 'letter-box');
-  b.box(b.group, 'bedside cabinet drawer front', [1.72, .77, .23], [.75, .3, .055], '#bb8b6d', 'letter-box');
-  b.sphere(b.group, 'bedside brass drawer pull', [1.72, .78, .275], .055, palette.gold, [.8, .8, .5], 'letter-box');
-  b.box(b.group, 'keepsake letters box lower half', [1.72, 1.24, -.25], [.64, .26, .45], '#9d5666', 'letter-box');
-  b.box(b.group, 'keepsake box gold lid', [1.72, 1.4, -.25], [.72, .08, .52], palette.gold, 'letter-box');
-  b.box(b.group, 'keepsake heart clasp', [1.72, 1.35, .025], [.15, .11, .035], palette.rose, 'letter-box');
-  const lamp = addLamp(b, 1.72, -.22, 'night-lamp', lampOn);
-  b.box(b.group, 'stacked bedside bedtime books', [1.45, 1.0, .1], [.42, .07, .3], '#718078');
-  b.box(b.group, 'book pages', [1.45, 1.045, .1], [.37, .015, .26], palette.paper);
+  b.box(b.group, 'bedside cabinet carcass', [2.47, .67, -.19], [.82, .91, .79], palette.wood);
+  b.box(b.group, 'bedside cabinet drawer front', [2.47, .77, .23], [.68, .3, .055], '#bb8b6d');
+  b.sphere(b.group, 'bedside brass drawer pull', [2.47, .78, .275], .055, palette.gold, [.8, .8, .5]);
+  const lamp = addLamp(b, 2.47, -.22, 'night-lamp', lampOn);
+  b.box(b.group, 'stacked bedside bedtime books', [2.25, 1.0, .1], [.42, .07, .3], '#718078');
+  b.box(b.group, 'book pages', [2.25, 1.045, .1], [.37, .015, .26], palette.paper);
   // Wide dresser, small jewelry case and a pair of floating shelves.
-  b.box(b.group, 'bedroom dresser body', [.9, .74, -1.98], [1.84, 1.0, .7], '#a87963');
-  b.box(b.group, 'dresser top slab', [.9, 1.28, -1.91], [2.0, .12, .82], '#c39a77');
-  for (const y of [.52, .86]) for (const x of [.34, 1.28]) {
+  b.box(b.group, 'bedroom dresser body', [1.45, .74, -1.98], [1.84, 1.0, .7], '#a87963');
+  b.box(b.group, 'dresser top slab', [1.45, 1.28, -1.91], [2.0, .12, .82], '#c39a77');
+  for (const y of [.52, .86]) for (const x of [.89, 1.83]) {
     b.box(b.group, `dresser drawer ${x}-${y}`, [x, y, -1.59], [.75, .25, .055], '#c39172');
     b.sphere(b.group, `dresser drawer pull ${x}-${y}`, [x, y, -1.54], .04, palette.gold, [.8, .8, .5]);
   }
-  b.box(b.group, 'pink jewelry case', [.73, 1.48, -1.82], [.52, .3, .42], '#bd7180');
-  b.box(b.group, 'jewelry case lid', [.73, 1.65, -1.82], [.57, .07, .46], palette.gold);
-  addPlant(b, 1.52, -1.83, 'flowers');
+  b.box(b.group, 'pink keepsake letters box lower half', [.97, 1.48, -1.82], [.64, .26, .45], '#9d5666', 'letter-box');
+  b.box(b.group, 'pink keepsake box lid', [.97, 1.65, -1.82], [.7, .07, .5], '#d18b91', 'letter-box');
+  b.sphere(b.group, 'keepsake heart clasp', [.97, 1.6, -1.55], .065, palette.gold, [1, .8, .55], 'letter-box');
+  b.box(b.group, 'pink jewelry case', [1.73, 1.48, -1.82], [.42, .3, .36], '#bd7180');
+  b.box(b.group, 'jewelry case lid', [1.73, 1.65, -1.82], [.47, .07, .4], palette.gold);
+  addPlant(b, 2.08, -1.83, 'flowers');
   addShelf(b, -.18, 2.27, -2.11, .86, 2);
   addArt(b, 1.67, 2.62, -2.24, .58, .72, 'quiet moon print', 'night', ['#303953','#e6bd8e','#5e788b','#95a3a3']);
   addArt(b, -.94, 2.7, -2.23, .58, .7, 'small pressed leaf print', 'botanical', ['#e5d4c4','#617969','#bb7a77','#d9b36f']);
@@ -696,9 +865,9 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
   b.cylinder(b.group, 'round knitted foot pouf', [1.96, .34, 1.36], .52, .52, .48, '#a47978', undefined, 16);
   for (let i = 0; i < 7; i += 1) b.box(b.group, `pouf stitched seam ${i}`, [1.96, .35, 1.36], [.02, .36, .92], '#d3aaa0').rotation.y = i * Math.PI / 7;
   addPlant(b, -2.62, 1.1, 'broad');
-  anchors.set('letter-box', new THREE.Vector3(1.72, 1.44, .1));
+  anchors.set('letter-box', new THREE.Vector3(.97, 1.66, -1.55));
   anchors.set('pillow', new THREE.Vector3(-.77, 1.33, -.1));
-  anchors.set('night-lamp', new THREE.Vector3(1.72, 1.98, -.22));
+  anchors.set('night-lamp', new THREE.Vector3(2.47, 1.98, -.22));
   return lamp;
 }
 
@@ -706,8 +875,6 @@ function citySkyPaint(ctx: CanvasRenderingContext2D, size: number): void {
   const gradient = ctx.createLinearGradient(0, 0, 0, size);
   gradient.addColorStop(0, '#202b48'); gradient.addColorStop(.65, '#4a536d'); gradient.addColorStop(1, '#d19582');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#fae3b9'; ctx.beginPath(); ctx.arc(size * .78, size * .19, size * .065, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#202b48'; ctx.beginPath(); ctx.arc(size * .805, size * .17, size * .06, 0, Math.PI * 2); ctx.fill();
   for (const [x, y, w, h] of [[0,.52,.18,.48],[.15,.42,.16,.58],[.3,.59,.17,.41],[.47,.35,.17,.65],[.63,.52,.15,.48],[.77,.45,.13,.55],[.88,.58,.12,.42]] as const) {
     ctx.fillStyle = ['#303a53','#45445a','#343c55'][Math.round(x * 10) % 3]; ctx.fillRect(x * size, y * size, w * size, h * size);
     ctx.fillStyle = '#f4ca8b';
@@ -721,8 +888,26 @@ function addBalcony(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   for (let x = -2.8; x <= 2.7; x += .48) b.box(b.group, `balcony deck board joint ${x}`, [x, .075, .15], [.018, .012, 4.65], '#635b66');
   const sky = b.textureMaterial('balcony-city-skyline', citySkyPaint, .7);
   b.plane(b.group, 'procedural Japanese city at dusk', [0, 2.52, -2.48], 6.32, 4.75, sky);
-  b.box(b.group, 'left balcony plaster wall', [-3.1, 1.65, -.12], [.2, 3.4, 4.7], '#b98f84');
-  b.box(b.group, 'left balcony wall crown', [-3.08, 3.38, -.12], [.28, .14, 4.78], palette.wood);
+  // Several real depth planes create natural parallax as the camera moves around the balcony.
+  const skylineLayers = [
+    { z: -2.34, baseY: .6, color: '#394157', width: .72, heights: [1.45, 2.05, 1.25, 2.35, 1.55, 1.9, 1.3] },
+    { z: -2.02, baseY: .47, color: '#2d354d', width: .58, heights: [1.0, 1.6, .92, 1.85, 1.2, 1.52, 1.05] },
+    { z: -1.72, baseY: .38, color: '#242d44', width: .43, heights: [.72, 1.12, .64, 1.35, .82, 1.0, .7] }
+  ] as const;
+  for (const [layerIndex, layer] of skylineLayers.entries()) {
+    for (let i = 0; i < layer.heights.length; i += 1) {
+      const x = -2.85 + i * .9 + (layerIndex % 2 ? .16 : 0);
+      const height = layer.heights[i];
+      const building = b.box(b.group, `city skyline layer ${layerIndex + 1} building ${i + 1}`, [x, layer.baseY + height / 2, layer.z], [layer.width, height, .13], layer.color);
+      const floors = Math.max(1, Math.floor(height / .34));
+      for (let floor = 0; floor < floors; floor += 1) {
+        if ((i + floor + layerIndex) % 3 === 0) continue;
+        const window = b.box(b.group, `city layer ${layerIndex + 1} lit window ${i + 1}-${floor}`, [x, layer.baseY + .2 + floor * .31, layer.z + .075], [.045, .075, .018], floor % 2 ? '#d8b889' : '#eac98f', undefined, .58);
+        const windowMaterial = window.material as THREE.MeshStandardMaterial;
+        windowMaterial.emissive.set('#d9a960'); windowMaterial.emissiveIntensity = .18;
+      }
+    }
+  }
   // A small lantern and trailing ivy frame the open view without turning the balcony into an indoor room.
   b.box(b.group, 'balcony wall lantern backplate', [-2.96, 2.58, -.86], [.12, .4, .32], palette.darkWood);
   b.box(b.group, 'balcony amber lantern', [-2.78, 2.44, -.86], [.25, .34, .24], '#f5d391');
@@ -761,9 +946,9 @@ function addBalcony(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   }
   // Tall fairy-lit shrub and rail-side flower troughs.
   addPlant(b, 2.35, -1.44, 'tall');
-  for (let i = 0; i < 15; i += 1) {
-    const angle = i * 2.4, y = .84 + (i % 6) * .27;
-    b.sphere(b.group, `warm fairy bulb in shrub ${i}`, [2.35 + Math.cos(angle) * .44, y, -1.44 + Math.sin(angle) * .38], .045, '#f8d88e', [.9, .9, .9], undefined, .35);
+  for (let i = 0; i < 5; i += 1) {
+    const angle = i * (Math.PI * 2 / 5), y = 1.18 + (i % 2) * .35;
+    b.sphere(b.group, `warm fairy bulb in shrub ${i + 1}`, [2.35 + Math.cos(angle) * .44, y, -1.44 + Math.sin(angle) * .38], .055, '#f8d88e', [.9, .9, .9], undefined, .35);
   }
   b.box(b.group, 'front balcony flower trough', [-.15, .67, 1.77], [2.2, .32, .38], '#8a6156');
   for (let i = 0; i < 8; i += 1) {
@@ -778,8 +963,8 @@ function addBalcony(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   anchors.set('empty-chair', new THREE.Vector3(-1.78, 1.49, .86));
 }
 
-export function createHouse3DRoom(roomId: HouseRoomId, lampOn: boolean): House3DRoom {
-  const b = new RoomBuilder();
+export function createHouse3DRoom(roomId: HouseRoomId, lampOn: boolean, options: { readonly includeShell?: boolean } = {}): House3DRoom {
+  const b = new RoomBuilder(options.includeShell ?? true);
   b.group.name = `our-home-room-${roomId}`;
   const anchors = new Map<string, THREE.Vector3>();
   let lamp: THREE.PointLight | undefined;
@@ -788,7 +973,8 @@ export function createHouse3DRoom(roomId: HouseRoomId, lampOn: boolean): House3D
 
   switch (roomId) {
     case 'entrance':
-      addEntrance(b, anchors); cameraPosition = [0, 5.55, 11.2]; cameraTarget = [0, 1.65, .12]; break;
+      if (b.includeShell) addEntrance(b, anchors);
+      cameraPosition = [0, 5.55, 11.2]; cameraTarget = [0, 1.65, .12]; break;
     case 'living': addLiving(b, anchors); break;
     case 'kitchen': addKitchen(b, anchors); break;
     case 'study': lamp = addStudy(b, anchors, lampOn); break;

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    231,
+    443,
+    833,
+    873
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.bed-frame"
+}

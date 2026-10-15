@@ -36,7 +36,7 @@ import type { HouseDialogState, HouseHotspot, HouseRoomId } from './models/our-h
       }
 
       <div class="scene-shell">
-        <app-house-scene [room]="room()" [mood]="time.getMood()" [reducedMotion]="reducedMotion()" [lampOn]="lampOn()" [introStage]="introStage()" (activated)="onHotspot($event)" />
+        <app-house-scene [room]="room()" [mood]="time.getMood()" [reducedMotion]="reducedMotion()" [lampOn]="lampOn()" [introStage]="introStage()" (roomSelected)="goToRoom($event)" (activated)="onHotspot($event)" />
         @if (room().id === 'entrance' && introStage() !== 'done') {
           <section class="welcome-card" aria-labelledby="welcome-title">
             <div class="welcome-copy">
@@ -179,7 +179,10 @@ export class OurHomePage implements OnDestroy {
   protected readonly room = computed(() => this.rooms.find((item) => item.id === this.roomId()) ?? this.rooms[0]);
   protected readonly dialog = signal<HouseDialogState | null>(null);
   protected readonly introStage = signal<'welcome' | 'story' | 'done'>(this.progress().introSeen ? 'done' : 'welcome');
-  protected readonly lampOn = signal(true);
+  private readonly roomLampStates = signal<Readonly<Record<HouseRoomId, boolean>>>({
+    entrance: true, living: true, kitchen: true, study: true, bedroom: true, balcony: true
+  });
+  protected readonly lampOn = computed(() => this.roomLampStates()[this.roomId()]);
   protected readonly systemReducedMotion = signal(false);
   protected readonly reducedMotion = computed(() => this.progress().reducedMotionOverride ?? this.systemReducedMotion());
   protected readonly photos = selectOurHomePhotos(this.memoryService.getAllImageMedia());
@@ -252,7 +255,7 @@ export class OurHomePage implements OnDestroy {
         this.dialog.set({ kind: 'music', title: 'Máy phát nhạc' });
         return;
       case 'toggle-light':
-        this.lampOn.update((on) => !on);
+        this.roomLampStates.update((states) => ({ ...states, [this.room().id]: !states[this.room().id] }));
         this.openCopyDialog(hotspot.visualLabel, hotspot.payloadId ?? 'study-lamp');
         return;
       case 'reveal':

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    516,
+    214,
+    1015,
+    531
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.city-lights"
+}

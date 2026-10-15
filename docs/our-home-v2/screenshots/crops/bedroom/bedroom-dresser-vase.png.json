@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    484,
+    322,
+    544,
+    403
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.dresser-vase"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    324,
+    464,
+    444,
+    566
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.pillow-flower"
+}

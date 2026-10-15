@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    649,
+    240,
+    710,
+    307
+  ],
+  "paddingPx": 32,
+  "assetId": "living.shelf-glow-orb"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    846,
+    398,
+    974,
+    624
+  ],
+  "paddingPx": 32,
+  "assetId": "living.monstera"
+}

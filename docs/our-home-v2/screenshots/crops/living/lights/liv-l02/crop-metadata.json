@@ -1,0 +1,26 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "roi": [
+    615,
+    322,
+    740,
+    456
+  ],
+  "fixtureBounds": {
+    "left": 631,
+    "top": 339,
+    "right": 736,
+    "bottom": 445,
+    "width": 105,
+    "height": 106
+  },
+  "regionBounds": {
+    "left": 583,
+    "top": 290,
+    "right": 772,
+    "bottom": 488,
+    "width": 189,
+    "height": 198
+  },
+  "paddingPx": 32
+}

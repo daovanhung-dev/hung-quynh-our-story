@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    152,
+    455,
+    361,
+    601
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.chair-cushion"
+}

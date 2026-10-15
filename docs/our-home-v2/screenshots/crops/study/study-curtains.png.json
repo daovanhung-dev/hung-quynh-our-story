@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    106,
+    116,
+    409,
+    405
+  ],
+  "paddingPx": 32,
+  "assetId": "study.curtains"
+}

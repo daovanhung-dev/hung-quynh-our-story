@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    713,
+    469,
+    818,
+    559
+  ],
+  "paddingPx": 32,
+  "assetId": "study.books"
+}

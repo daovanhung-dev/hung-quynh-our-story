@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    468,
+    53,
+    809,
+    209
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.stars"
+}

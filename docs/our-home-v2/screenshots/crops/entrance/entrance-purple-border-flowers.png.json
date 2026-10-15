@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    223,
+    658,
+    373,
+    818
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.purple-border-flowers"
+}

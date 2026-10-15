@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    736,
+    343,
+    1002,
+    620
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.rail-flowers"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    171,
+    570,
+    307,
+    765
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.chair-throw"
+}

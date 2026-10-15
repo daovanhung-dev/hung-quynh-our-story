@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    613,
+    300,
+    675,
+    402
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.porch-sconce"
+}

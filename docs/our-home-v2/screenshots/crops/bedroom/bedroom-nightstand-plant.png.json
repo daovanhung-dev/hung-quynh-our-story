@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    864,
+    529,
+    950,
+    617
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.nightstand-plant"
+}

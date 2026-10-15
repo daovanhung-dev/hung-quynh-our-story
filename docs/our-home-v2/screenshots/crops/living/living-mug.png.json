@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    581,
+    676,
+    633,
+    727
+  ],
+  "paddingPx": 32,
+  "assetId": "living.mug"
+}

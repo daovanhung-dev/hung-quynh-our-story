@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    176,
+    284,
+    424,
+    386
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.window-sill-plants"
+}

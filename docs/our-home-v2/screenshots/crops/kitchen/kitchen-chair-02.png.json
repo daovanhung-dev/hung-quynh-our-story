@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    661,
+    664,
+    897,
+    916
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.chair-02"
+}

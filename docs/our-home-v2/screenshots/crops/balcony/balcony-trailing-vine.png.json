@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    879,
+    479,
+    1004,
+    756
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.trailing-vine"
+}

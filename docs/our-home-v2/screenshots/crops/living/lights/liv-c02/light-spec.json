@@ -1,0 +1,27 @@
+{
+  "id": "LIV-C02",
+  "room": "living",
+  "label": "Coffee-table candle",
+  "sourceType": "decorative-emitter",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "point-or-small-area-light",
+  "sourceColorRgb": [
+    252,
+    226,
+    137
+  ],
+  "colorTemperatureEstimateKelvin": 1900,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "decorative",
+  "sourcePixelCenter": [
+    481,
+    629
+  ],
+  "confidenceNotes": "One candle on stacked books on the coffee table."
+}

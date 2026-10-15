@@ -1,0 +1,26 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "roi": [
+    270,
+    180,
+    411,
+    300
+  ],
+  "fixtureBounds": {
+    "left": 274,
+    "top": 175,
+    "right": 395,
+    "bottom": 292,
+    "width": 121,
+    "height": 117
+  },
+  "regionBounds": {
+    "left": 238,
+    "top": 148,
+    "right": 443,
+    "bottom": 332,
+    "width": 205,
+    "height": 184
+  },
+  "paddingPx": 32
+}

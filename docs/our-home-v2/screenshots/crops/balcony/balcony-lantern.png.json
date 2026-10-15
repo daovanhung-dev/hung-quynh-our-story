@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    374,
+    94,
+    448,
+    215
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.lantern"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    793,
+    68,
+    861,
+    162
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.crescent"
+}

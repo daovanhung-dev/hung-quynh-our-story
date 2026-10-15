@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    541,
+    530,
+    730,
+    785
+  ],
+  "paddingPx": 32,
+  "assetId": "study.desk-chair"
+}

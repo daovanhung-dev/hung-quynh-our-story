@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    666,
+    333,
+    763,
+    442
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.dresser-plant"
+}

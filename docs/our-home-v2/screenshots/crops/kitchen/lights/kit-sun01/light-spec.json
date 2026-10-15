@@ -1,0 +1,27 @@
+{
+  "id": "KIT-SUN01",
+  "room": "kitchen",
+  "label": "Sunlight through window",
+  "sourceType": "environmental-source",
+  "referenceEvidence": "estimated",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "environment-or-emissive-mesh",
+  "sourceColorRgb": [
+    196,
+    160,
+    118
+  ],
+  "colorTemperatureEstimateKelvin": 4800,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "environment",
+  "sourcePixelCenter": [
+    325,
+    303
+  ],
+  "confidenceNotes": "Environment/daylight evidence; Kelvin is an art-direction estimate only."
+}

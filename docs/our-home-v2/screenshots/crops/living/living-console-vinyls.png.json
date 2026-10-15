@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    537,
+    526,
+    656,
+    619
+  ],
+  "paddingPx": 32,
+  "assetId": "living.console-vinyls"
+}

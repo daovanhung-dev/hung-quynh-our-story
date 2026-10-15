@@ -1,0 +1,26 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "roi": [
+    145,
+    160,
+    538,
+    600
+  ],
+  "fixtureBounds": {
+    "left": 171,
+    "top": 178,
+    "right": 437,
+    "bottom": 383,
+    "width": 266,
+    "height": 205
+  },
+  "regionBounds": {
+    "left": 113,
+    "top": 128,
+    "right": 570,
+    "bottom": 632,
+    "width": 457,
+    "height": 504
+  },
+  "paddingPx": 32
+}

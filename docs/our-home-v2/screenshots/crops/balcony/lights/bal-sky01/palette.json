@@ -1,0 +1,21 @@
+{
+  "id": "BAL-SKY01",
+  "sourceRGB": [
+    64,
+    50,
+    76
+  ],
+  "receiverRGB": [
+    44,
+    38,
+    79
+  ],
+  "sourceApproxKelvin": 7500,
+  "warmthNotes": "pale moonlight",
+  "confidence": "observed",
+  "samplingMethod": {
+    "source": "mean sRGB of 11x11 pixel patch centered at 826,133",
+    "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+  },
+  "physicalKelvinClaim": false
+}

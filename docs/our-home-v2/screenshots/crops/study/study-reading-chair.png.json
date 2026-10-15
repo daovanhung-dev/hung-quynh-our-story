@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/study-isometric.webp",
+  "bbox": [
+    134,
+    560,
+    411,
+    803
+  ],
+  "paddingPx": 32,
+  "assetId": "study.reading-chair"
+}

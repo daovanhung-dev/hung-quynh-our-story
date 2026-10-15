@@ -1,0 +1,27 @@
+{
+  "id": "STU-MOON01",
+  "room": "study",
+  "label": "Full moon through window",
+  "sourceType": "environmental-source",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "environment-or-emissive-mesh",
+  "sourceColorRgb": [
+    253,
+    246,
+    222
+  ],
+  "colorTemperatureEstimateKelvin": 7000,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "environment",
+  "sourcePixelCenter": [
+    337,
+    234
+  ],
+  "confidenceNotes": "Environmental moon; Kelvin is a design estimate and not a physical measurement."
+}

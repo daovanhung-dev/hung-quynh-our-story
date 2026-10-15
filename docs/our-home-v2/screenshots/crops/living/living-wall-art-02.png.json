@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    204,
+    205,
+    283,
+    325
+  ],
+  "paddingPx": 32,
+  "assetId": "living.wall-art-02"
+}

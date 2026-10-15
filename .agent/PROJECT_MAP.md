@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `/` | `features/home/home.page.ts` | Màn chào; `SiteEntryService` ghi nhận lần vào trong session và chuyển người đã quay lại tới `/events`. |
 | `/events` | `features/events/events.page.ts` | Hub lấy nội dung từ `core/content/hub.content.ts`, liên kết sinh nhật, LOVE FIGHT và Museum. |
-| `/our-home` | `features/our-home/our-home.page.ts` | Sáu phòng diorama Three.js có hình học và họa tiết riêng (nhà vườn, đồ gỗ, bếp chữ L, phố đêm), xoay đủ vòng và chạm đồ vật để mở hotspot; ảnh từ `MemoryService`, năm thư, đồng hồ VN/Nhật, tiến trình cục bộ và player nhạc. Route lazy, có ảnh dự phòng khi WebGL không khả dụng; chưa có card Event Hub theo quyết định giữ link trực tiếp. |
+| `/our-home` | `features/our-home/our-home.page.ts` | Một nhà Three.js liên tục gồm sáu zone, dùng chung tường/cửa đã cắt opening; camera có chế độ phòng, toàn nhà và ngoại thất. Mỗi phòng giữ nội thất/hotspot riêng; ảnh lấy từ `MemoryService`, cùng năm thư, đồng hồ VN/Nhật, tiến trình cục bộ và player nhạc. Route lazy, có ảnh dự phòng khi WebGL không khả dụng; chưa có card Event Hub theo quyết định giữ link trực tiếp. |
 | `/birthday/home` | `features/birthday/birthday-home.component.ts` | Trang sinh nhật, lời chúc, bánh và ảnh lấy từ `MemoryService`. |
 | `/birthday` | `features/birthday/birthday.page.ts` → `birthday-experience.component.ts` | Hành trình chúc mừng → quà → phong thư → lá thư; dùng ảnh kỷ niệm, trạng thái journey và các liên kết ẩn tới `/japan-notes`, `/love-treasure`, `/unsaid`. |
 | `/timeline` | `features/timeline/timeline.page.ts` → `timeline.component.ts` | Duyệt kỷ niệm theo năm/tháng, thẻ ảnh, media bonus/chưa phân loại và photo viewer. |
@@ -24,6 +24,13 @@
 Trang chào gốc dùng `SiteEntryService`; chơi lại hành trình sinh nhật dùng `BirthdayJourneyService`. Đây là trạng thái `sessionStorage`, không phải lưu phía server.
 
 ## Luồng dữ liệu memory và media
+
+### Our Home 3D
+
+- `features/our-home/content/house-layout.content.ts` là nguồn tọa độ zone, portal, wall và window opening dùng chung.
+- `features/our-home/components/create-unified-house.ts` dựng một `houseRoot` bền vững, chuyển visibility theo camera và đăng ký ánh sáng/interactions; không dựng lại ngôi nhà khi đổi phòng.
+- `features/our-home/components/house-3d-room.ts` dựng nội thất từng zone. Ảnh isometric WebP vẫn là tài liệu so sánh và fallback, không phải model runtime.
+- Khi đổi layout, kiểm tra portal graph, hotspot projection, camera focus, fallback WebGL, mobile và reduced motion. Kiểm tra `/our-home` không được thêm media gốc vào artifact.
 
 ```mermaid
 flowchart LR

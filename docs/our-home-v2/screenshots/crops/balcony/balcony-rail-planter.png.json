@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    754,
+    375,
+    974,
+    552
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.rail-planter"
+}

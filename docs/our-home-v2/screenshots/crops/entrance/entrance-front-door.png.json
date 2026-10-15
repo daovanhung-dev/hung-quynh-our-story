@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    424,
+    252,
+    617,
+    543
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.front-door"
+}

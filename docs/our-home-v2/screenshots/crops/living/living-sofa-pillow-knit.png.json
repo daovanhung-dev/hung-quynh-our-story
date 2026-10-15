@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    355,
+    392,
+    473,
+    492
+  ],
+  "paddingPx": 32,
+  "assetId": "living.sofa-pillow-knit"
+}

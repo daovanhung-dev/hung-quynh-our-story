@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    57,
+    420,
+    174,
+    585
+  ],
+  "paddingPx": 32,
+  "assetId": "living.left-plant"
+}

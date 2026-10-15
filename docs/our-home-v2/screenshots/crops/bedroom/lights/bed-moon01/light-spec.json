@@ -1,0 +1,27 @@
+{
+  "id": "BED-MOON01",
+  "room": "bedroom",
+  "label": "Full moon through window",
+  "sourceType": "environmental-source",
+  "referenceEvidence": "observed",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "environment-or-emissive-mesh",
+  "sourceColorRgb": [
+    254,
+    238,
+    197
+  ],
+  "colorTemperatureEstimateKelvin": 7000,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "environment",
+  "sourcePixelCenter": [
+    334,
+    234
+  ],
+  "confidenceNotes": "Environmental moon; not an indoor fixture."
+}

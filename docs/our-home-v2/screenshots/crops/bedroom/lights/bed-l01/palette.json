@@ -1,0 +1,21 @@
+{
+  "id": "BED-L01",
+  "sourceRGB": [
+    209,
+    142,
+    69
+  ],
+  "receiverRGB": [
+    148,
+    84,
+    37
+  ],
+  "sourceApproxKelvin": 2700,
+  "warmthNotes": "warm cream",
+  "confidence": "observed",
+  "samplingMethod": {
+    "source": "mean sRGB of 11x11 pixel patch centered at 823,548",
+    "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+  },
+  "physicalKelvinClaim": false
+}

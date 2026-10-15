@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    211,
+    283,
+    365,
+    378
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.window-sill-plants"
+}

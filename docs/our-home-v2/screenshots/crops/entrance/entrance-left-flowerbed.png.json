@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    57,
+    470,
+    368,
+    765
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.left-flowerbed"
+}

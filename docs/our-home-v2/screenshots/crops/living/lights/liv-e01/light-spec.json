@@ -1,0 +1,27 @@
+{
+  "id": "LIV-E01",
+  "room": "living",
+  "label": "Small glowing shelf ornament",
+  "sourceType": "decorative-emitter",
+  "referenceEvidence": "uncertain",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "point-or-small-area-light",
+  "sourceColorRgb": [
+    223,
+    131,
+    55
+  ],
+  "colorTemperatureEstimateKelvin": 2500,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": false,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "decorative",
+  "sourcePixelCenter": [
+    602,
+    221
+  ],
+  "confidenceNotes": "This is not counted as a main fixture; it may be a small decorative glow object."
+}

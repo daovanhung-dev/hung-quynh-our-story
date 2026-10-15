@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    263,
+    636,
+    724,
+    850
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.stepping-stones"
+}

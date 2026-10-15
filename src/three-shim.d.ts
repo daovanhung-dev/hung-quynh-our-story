@@ -8,6 +8,7 @@ declare module 'three' {
     constructor(x?: number, y?: number);
     x: number;
     y: number;
+    set(x: number, y: number): this;
   }
 
   export class Vector3 {
@@ -26,13 +27,20 @@ declare module 'three' {
     applyQuaternion(quaternion: Quaternion): this;
     transformDirection(matrix: Matrix4): this;
     normalize(): this;
+    lerpVectors(start: Vector3, end: Vector3, alpha: number): this;
     lengthSq(): number;
     project(camera: Camera): this;
   }
 
-  export class Quaternion {}
+  export class Quaternion {
+    setFromEuler(euler: Euler): this;
+  }
+  export class Euler {
+    constructor(x?: number, y?: number, z?: number, order?: string);
+  }
   export class Matrix4 {
     makeTranslation(x: number, y: number, z: number): this;
+    compose(position: Vector3, quaternion: Quaternion, scale: Vector3): this;
   }
 
   export class Box3 {
@@ -51,14 +59,19 @@ declare module 'three' {
     rotation: { x: number; y: number; z: number };
     scale: { x: number; y: number; z: number; set(x: number, y: number, z: number): void; setScalar(value: number): void };
     visible: boolean;
+    castShadow: boolean;
+    receiveShadow: boolean;
     children: Object3D[];
     parent: Object3D | null;
+    uuid: string;
     userData: Record<string, unknown>;
     matrixWorld: Matrix4;
     quaternion: Quaternion;
     add(...objects: Object3D[]): this;
     remove(...objects: Object3D[]): this;
     getWorldPosition(target: Vector3): this;
+    localToWorld(target: Vector3): Vector3;
+    getObjectByName(name: string): Object3D | undefined;
     updateMatrixWorld(force?: boolean): void;
     addEventListener(type: string, listener: () => void): void;
     traverse(callback: (object: Object3D) => void): void;
@@ -83,9 +96,32 @@ declare module 'three' {
     lookAt(x: number, y: number, z: number): void;
   }
 
+  export class OrthographicCamera extends Camera {
+    constructor(left: number, right: number, top: number, bottom: number, near: number, far: number);
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    near: number;
+    far: number;
+    zoom: number;
+    updateProjectionMatrix(): void;
+  }
+
   export class BufferGeometry {
     setFromPoints(points: Vector3[]): this;
+    setAttribute(name: string, attribute: BufferAttribute): this;
+    setIndex(index: number[]): this;
+    computeVertexNormals(): this;
     dispose(): void;
+  }
+
+  export class BufferAttribute {
+    constructor(array: ArrayLike<number>, itemSize: number);
+  }
+
+  export class Float32BufferAttribute extends BufferAttribute {
+    constructor(array: ArrayLike<number>, itemSize: number);
   }
 
   export class PlaneGeometry extends BufferGeometry {
@@ -104,8 +140,33 @@ declare module 'three' {
     constructor(radiusTop: number, radiusBottom: number, height: number, radialSegments?: number);
   }
 
+  export class ConeGeometry extends BufferGeometry {
+    constructor(radius: number, height: number, radialSegments?: number, heightSegments?: number, openEnded?: boolean);
+  }
+
+  export class IcosahedronGeometry extends BufferGeometry {
+    constructor(radius?: number, detail?: number);
+  }
+
+  export class TorusGeometry extends BufferGeometry {
+    constructor(radius?: number, tube?: number, radialSegments?: number, tubularSegments?: number, arc?: number);
+  }
+
+  export class Shape {
+    moveTo(x: number, y: number): void;
+    lineTo(x: number, y: number): void;
+    closePath(): void;
+  }
+
+  export class ShapeGeometry extends BufferGeometry {
+    constructor(shape: Shape);
+  }
+
   export class Texture {
     colorSpace: string;
+    wrapS: number;
+    wrapT: number;
+    repeat: Vector2;
     dispose(): void;
   }
 
@@ -121,9 +182,13 @@ declare module 'three' {
   export class MeshStandardMaterial extends Material {
     constructor(parameters?: Record<string, unknown>);
     color: Color;
+    emissive: Color;
+    emissiveIntensity: number;
     needsUpdate: boolean;
     clone(): MeshStandardMaterial;
   }
+
+  export class MeshPhysicalMaterial extends MeshStandardMaterial {}
 
   export class MeshBasicMaterial extends Material {
     constructor(parameters?: Record<string, unknown>);
@@ -172,7 +237,9 @@ declare module 'three' {
     constructor(geometry: BufferGeometry, material: Material, count: number);
     count: number;
     instanceMatrix: { needsUpdate: boolean };
+    instanceColor: { needsUpdate: boolean } | null;
     setMatrixAt(index: number, matrix: Matrix4): void;
+    setColorAt(index: number, color: Color): void;
   }
 
   export class Line extends Object3D {
@@ -189,6 +256,13 @@ declare module 'three' {
   export class DirectionalLight extends Object3D {
     constructor(color?: string | number, intensity?: number);
     intensity: number;
+    shadow: {
+      mapSize: Vector2;
+      bias: number;
+      normalBias: number;
+      radius: number;
+      camera: { left: number; right: number; top: number; bottom: number; near: number; far: number; updateProjectionMatrix(): void };
+    };
   }
 
   export class PointLight extends Object3D {
@@ -226,6 +300,7 @@ declare module 'three' {
     constructor(parameters?: { canvas?: HTMLCanvasElement; alpha?: boolean; antialias?: boolean; powerPreference?: string });
     domElement: HTMLCanvasElement;
     outputColorSpace: string;
+    shadowMap: { enabled: boolean; type: number };
     xr: {
       enabled: boolean;
       isPresenting: boolean;
@@ -245,6 +320,9 @@ declare module 'three' {
   };
 
   export const SRGBColorSpace: string;
+  export const PCFSoftShadowMap: number;
+  export const DoubleSide: number;
+  export const RepeatWrapping: number;
 }
 
 declare module 'three/addons/controls/PointerLockControls.js' {
@@ -269,6 +347,8 @@ declare module 'three/addons/controls/OrbitControls.js' {
     enableZoom: boolean;
     minDistance: number;
     maxDistance: number;
+    minZoom: number;
+    maxZoom: number;
     minPolarAngle: number;
     maxPolarAngle: number;
     minAzimuthAngle: number;
@@ -280,6 +360,14 @@ declare module 'three/addons/controls/OrbitControls.js' {
     saveState(): void;
     reset(): void;
     dispose(): void;
+  }
+}
+
+declare module 'three/addons/geometries/RoundedBoxGeometry.js' {
+  import type { BufferGeometry } from 'three';
+
+  export class RoundedBoxGeometry extends BufferGeometry {
+    constructor(width?: number, height?: number, depth?: number, segments?: number, radius?: number);
   }
 }
 

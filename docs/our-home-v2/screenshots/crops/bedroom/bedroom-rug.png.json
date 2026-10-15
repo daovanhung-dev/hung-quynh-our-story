@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    186,
+    739,
+    879,
+    939
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.rug"
+}

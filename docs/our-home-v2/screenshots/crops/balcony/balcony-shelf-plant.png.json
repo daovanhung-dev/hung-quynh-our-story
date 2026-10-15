@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    291,
+    107,
+    390,
+    232
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.shelf-plant"
+}

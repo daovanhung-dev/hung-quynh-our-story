@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    47,
+    50,
+    500,
+    657
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.left-wall"
+}

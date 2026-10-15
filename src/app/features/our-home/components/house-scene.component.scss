@@ -125,6 +125,9 @@
 }
 
 .rotate-buttons { display: flex; gap: .4rem; }
+.mode-buttons { display: flex; gap: .35rem; }
+.mode-button { min-width: 0; white-space: nowrap; }
+.mode-button[aria-pressed="true"] { background: #713648; color: #fffaf2; border-color: #fff; }
 
 .view-button {
   display: inline-flex;
@@ -147,7 +150,66 @@
 
 .view-button:hover { transform: translateY(-1px); background: #fff; }
 .view-button:focus-visible,
-.interaction-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px #713648; }
+.interaction-button:focus-visible,
+.minimap-node:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px #713648; }
+
+.house-minimap {
+  position: absolute;
+  bottom: 2.1rem;
+  left: .75rem;
+  z-index: 4;
+  width: min(228px, calc(100% - 1.5rem));
+  height: 168px;
+  overflow: hidden;
+  border: 1px solid #fff9;
+  border-radius: 14px;
+  background: #fffaf0ed;
+  box-shadow: 0 5px 20px #20182d45;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+}
+
+.minimap-title {
+  position: absolute;
+  top: .34rem;
+  right: .5rem;
+  left: .5rem;
+  z-index: 2;
+  margin: 0;
+  color: #60414a;
+  font: 700 .58rem var(--font-body);
+  text-align: center;
+}
+
+.minimap-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.minimap-edges path { fill: none; stroke: #bc9d82; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 1; }
+
+.minimap-node {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  width: 52px;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transform: translate(-50%, -50%);
+  padding: .16rem .2rem;
+  border: 1px solid #d9c4b5;
+  border-radius: 11px;
+  background: #fffaf4;
+  color: #69404d;
+  font: 600 .52rem var(--font-body);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 7px #36263124;
+}
+
+.minimap-node:hover,
+.minimap-node.is-current { border-color: #804650; background: #f0dfd7; color: #572b3c; }
+.minimap-icon { font-size: .88rem; line-height: 1; }
+.minimap-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .scene-hint {
   position: absolute;
@@ -243,9 +305,15 @@
 
 @media (max-width: 600px) {
   .scene-stage { border-radius: 12px; }
-  .view-controls { top: .55rem; right: .55rem; left: .55rem; }
+  .view-controls { top: .55rem; right: .55rem; left: .55rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .view-button { min-width: 44px; min-height: 44px; padding-inline: .55rem; font-size: .64rem; }
+  .mode-buttons { max-width: 100%; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+  .mode-buttons::-webkit-scrollbar { display: none; }
+  .mode-button { min-height: 44px; padding-inline: .46rem; font-size: .58rem; }
+  .rotate-buttons { gap: .2rem; }
   .scene-hint { right: .4rem; bottom: .35rem; max-width: calc(100% - .8rem); font-size: .53rem; }
+  .house-minimap { bottom: 1.85rem; left: .45rem; width: min(198px, calc(100% - .9rem)); height: 154px; }
+  .minimap-node { width: 48px; min-height: 44px; font-size: .48rem; }
   .scene-interactions { gap: .35rem; margin-top: .55rem; }
   .interaction-button { min-height: 56px; flex-direction: column; gap: .18rem; padding: .38rem .25rem; font-size: .61rem; text-align: center; }
 }

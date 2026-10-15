@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    787,
+    149,
+    921,
+    257
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.fridge-vine"
+}

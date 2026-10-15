@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    29,
+    809,
+    1004,
+    984
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.foundation"
+}

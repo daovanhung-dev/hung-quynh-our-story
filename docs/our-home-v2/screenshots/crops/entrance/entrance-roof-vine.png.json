@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    61,
+    98,
+    435,
+    335
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.roof-vine"
+}

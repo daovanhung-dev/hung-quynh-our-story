@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    102,
+    474,
+    266,
+    641
+  ],
+  "paddingPx": 32,
+  "assetId": "living.side-table"
+}

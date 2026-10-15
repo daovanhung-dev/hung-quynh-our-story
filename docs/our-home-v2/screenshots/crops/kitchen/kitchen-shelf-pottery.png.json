@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/kitchen-isometric.webp",
+  "bbox": [
+    452,
+    144,
+    626,
+    320
+  ],
+  "paddingPx": 32,
+  "assetId": "kitchen.shelf-pottery"
+}

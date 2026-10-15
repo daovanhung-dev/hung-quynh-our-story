@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/balcony-isometric.webp",
+  "bbox": [
+    418,
+    214,
+    591,
+    503
+  ],
+  "paddingPx": 32,
+  "assetId": "balcony.floor-tree"
+}

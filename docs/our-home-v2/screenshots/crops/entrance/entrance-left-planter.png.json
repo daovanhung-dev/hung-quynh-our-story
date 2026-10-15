@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/entrance-isometric.webp",
+  "bbox": [
+    337,
+    440,
+    433,
+    555
+  ],
+  "paddingPx": 32,
+  "assetId": "entrance.left-planter"
+}

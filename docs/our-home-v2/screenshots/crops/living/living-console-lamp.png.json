@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    631,
+    355,
+    728,
+    479
+  ],
+  "paddingPx": 32,
+  "assetId": "living.console-lamp"
+}

@@ -1,0 +1,1842 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/our-home/extract-reference-details.mjs",
+  "mainFixtureCount": 9,
+  "evidenceLimit": "Light appearance is baked into the WebP. Masks and falloff guides are approximate visual aids, not source light passes or physical measurements.",
+  "sources": [
+    {
+      "id": "ENT-L01",
+      "room": "entrance",
+      "label": "Porch sconce",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        580,
+        295,
+        720,
+        480
+      ],
+      "emissiveBbox": [
+        636,
+        365,
+        663,
+        397
+      ],
+      "falloffBbox": [
+        595,
+        315,
+        708,
+        458
+      ],
+      "center": [
+        646,
+        377
+      ],
+      "sourceEstimate": "warm amber",
+      "approxKelvin": 2700,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around glowing globe; approximate source silhouette",
+      "notes": "Single exterior sconce. The surrounding wall glow is baked into the WebP.",
+      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "roiPixelBbox": [
+        580,
+        295,
+        720,
+        480
+      ],
+      "emissivePixelBbox": [
+        636,
+        365,
+        663,
+        397
+      ],
+      "falloffPixelBbox": [
+        595,
+        315,
+        708,
+        458
+      ],
+      "sourceRGB": [
+        242,
+        197,
+        113
+      ],
+      "receiverRGB": [
+        207,
+        130,
+        71
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 646,377",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "ENT-L01",
+        "room": "entrance",
+        "label": "Porch sconce",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          242,
+          197,
+          113
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          646,
+          377
+        ],
+        "confidenceNotes": "Single exterior sconce. The surrounding wall glow is baked into the WebP."
+      }
+    },
+    {
+      "id": "ENT-L02",
+      "room": "entrance",
+      "label": "Left interior window lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        167,
+        368,
+        317,
+        540
+      ],
+      "emissiveBbox": [
+        236,
+        440,
+        264,
+        472
+      ],
+      "falloffBbox": [
+        184,
+        398,
+        304,
+        514
+      ],
+      "center": [
+        242,
+        462
+      ],
+      "sourceEstimate": "warm cream",
+      "approxKelvin": 2700,
+      "confidence": "estimated",
+      "maskMethod": "manual ellipse over partially occluded shade and bulb",
+      "notes": "Fixture silhouette is partly hidden behind window muntins and plants.",
+      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "roiPixelBbox": [
+        167,
+        368,
+        317,
+        540
+      ],
+      "emissivePixelBbox": [
+        236,
+        440,
+        264,
+        472
+      ],
+      "falloffPixelBbox": [
+        184,
+        398,
+        304,
+        514
+      ],
+      "sourceRGB": [
+        224,
+        121,
+        42
+      ],
+      "receiverRGB": [
+        178,
+        108,
+        59
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 242,462",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l02/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "ENT-L02",
+        "room": "entrance",
+        "label": "Left interior window lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "estimated",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          224,
+          121,
+          42
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          242,
+          462
+        ],
+        "confidenceNotes": "Fixture silhouette is partly hidden behind window muntins and plants."
+      }
+    },
+    {
+      "id": "ENT-L03",
+      "room": "entrance",
+      "label": "Right interior window lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        675,
+        336,
+        850,
+        532
+      ],
+      "emissiveBbox": [
+        755,
+        401,
+        789,
+        439
+      ],
+      "falloffBbox": [
+        690,
+        365,
+        839,
+        505
+      ],
+      "center": [
+        770,
+        425
+      ],
+      "sourceEstimate": "warm cream",
+      "approxKelvin": 2700,
+      "confidence": "estimated",
+      "maskMethod": "manual ellipse over partially occluded shade and bulb",
+      "notes": "Fixture silhouette is partly hidden behind window muntins and leaves.",
+      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "roiPixelBbox": [
+        675,
+        336,
+        850,
+        532
+      ],
+      "emissivePixelBbox": [
+        755,
+        401,
+        789,
+        439
+      ],
+      "falloffPixelBbox": [
+        690,
+        365,
+        839,
+        505
+      ],
+      "sourceRGB": [
+        241,
+        151,
+        56
+      ],
+      "receiverRGB": [
+        184,
+        108,
+        58
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 770,425",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/entrance/lights/ent-l03/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "ENT-L03",
+        "room": "entrance",
+        "label": "Right interior window lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "estimated",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          241,
+          151,
+          56
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          770,
+          425
+        ],
+        "confidenceNotes": "Fixture silhouette is partly hidden behind window muntins and leaves."
+      }
+    },
+    {
+      "id": "LIV-L01",
+      "room": "living",
+      "label": "Tripod floor lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        708,
+        218,
+        920,
+        520
+      ],
+      "emissiveBbox": [
+        778,
+        267,
+        850,
+        345
+      ],
+      "falloffBbox": [
+        723,
+        238,
+        906,
+        493
+      ],
+      "center": [
+        807,
+        316
+      ],
+      "sourceEstimate": "warm ivory",
+      "approxKelvin": 2700,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse over illuminated shade",
+      "notes": "Broad baked wall highlight is a falloff guide only, not a source lightmap.",
+      "referenceFile": "public/our-home/rooms/living-isometric.webp",
+      "roiPixelBbox": [
+        708,
+        218,
+        920,
+        520
+      ],
+      "emissivePixelBbox": [
+        778,
+        267,
+        850,
+        345
+      ],
+      "falloffPixelBbox": [
+        723,
+        238,
+        906,
+        493
+      ],
+      "sourceRGB": [
+        248,
+        225,
+        181
+      ],
+      "receiverRGB": [
+        182,
+        117,
+        55
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 807,316",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/living/lights/liv-l01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "LIV-L01",
+        "room": "living",
+        "label": "Tripod floor lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          248,
+          225,
+          181
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          807,
+          316
+        ],
+        "confidenceNotes": "Broad baked wall highlight is a falloff guide only, not a source lightmap."
+      }
+    },
+    {
+      "id": "LIV-L02",
+      "room": "living",
+      "label": "Small console lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        615,
+        322,
+        740,
+        456
+      ],
+      "emissiveBbox": [
+        663,
+        371,
+        704,
+        413
+      ],
+      "falloffBbox": [
+        624,
+        337,
+        732,
+        442
+      ],
+      "center": [
+        678,
+        390
+      ],
+      "sourceEstimate": "warm cream",
+      "approxKelvin": 2700,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around lit shade",
+      "notes": "One small electric lamp on the media console.",
+      "referenceFile": "public/our-home/rooms/living-isometric.webp",
+      "roiPixelBbox": [
+        615,
+        322,
+        740,
+        456
+      ],
+      "emissivePixelBbox": [
+        663,
+        371,
+        704,
+        413
+      ],
+      "falloffPixelBbox": [
+        624,
+        337,
+        732,
+        442
+      ],
+      "sourceRGB": [
+        248,
+        230,
+        160
+      ],
+      "receiverRGB": [
+        201,
+        123,
+        59
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 678,390",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/living/lights/liv-l02/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "LIV-L02",
+        "room": "living",
+        "label": "Small console lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          248,
+          230,
+          160
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          678,
+          390
+        ],
+        "confidenceNotes": "One small electric lamp on the media console."
+      }
+    },
+    {
+      "id": "LIV-C01",
+      "room": "living",
+      "label": "Side-table candle",
+      "kind": "decorative",
+      "mainFixture": false,
+      "roi": [
+        132,
+        475,
+        226,
+        578
+      ],
+      "emissiveBbox": [
+        166,
+        511,
+        189,
+        539
+      ],
+      "falloffBbox": [
+        140,
+        486,
+        219,
+        564
+      ],
+      "center": [
+        177,
+        528
+      ],
+      "sourceEstimate": "amber flame",
+      "approxKelvin": 1900,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around flame and bright glass",
+      "notes": "One candle on the round side table.",
+      "referenceFile": "public/our-home/rooms/living-isometric.webp",
+      "roiPixelBbox": [
+        132,
+        475,
+        226,
+        578
+      ],
+      "emissivePixelBbox": [
+        166,
+        511,
+        189,
+        539
+      ],
+      "falloffPixelBbox": [
+        140,
+        486,
+        219,
+        564
+      ],
+      "sourceRGB": [
+        243,
+        172,
+        79
+      ],
+      "receiverRGB": [
+        174,
+        87,
+        36
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 177,528",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/living/lights/liv-c01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "LIV-C01",
+        "room": "living",
+        "label": "Side-table candle",
+        "sourceType": "decorative-emitter",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          243,
+          172,
+          79
+        ],
+        "colorTemperatureEstimateKelvin": 1900,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "decorative",
+        "sourcePixelCenter": [
+          177,
+          528
+        ],
+        "confidenceNotes": "One candle on the round side table."
+      }
+    },
+    {
+      "id": "LIV-C02",
+      "room": "living",
+      "label": "Coffee-table candle",
+      "kind": "decorative",
+      "mainFixture": false,
+      "roi": [
+        437,
+        575,
+        532,
+        675
+      ],
+      "emissiveBbox": [
+        470,
+        603,
+        495,
+        630
+      ],
+      "falloffBbox": [
+        444,
+        583,
+        525,
+        665
+      ],
+      "center": [
+        481,
+        629
+      ],
+      "sourceEstimate": "amber flame",
+      "approxKelvin": 1900,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around flame and bright glass",
+      "notes": "One candle on stacked books on the coffee table.",
+      "referenceFile": "public/our-home/rooms/living-isometric.webp",
+      "roiPixelBbox": [
+        437,
+        575,
+        532,
+        675
+      ],
+      "emissivePixelBbox": [
+        470,
+        603,
+        495,
+        630
+      ],
+      "falloffPixelBbox": [
+        444,
+        583,
+        525,
+        665
+      ],
+      "sourceRGB": [
+        252,
+        226,
+        137
+      ],
+      "receiverRGB": [
+        155,
+        78,
+        44
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 481,629",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/living/lights/liv-c02/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "LIV-C02",
+        "room": "living",
+        "label": "Coffee-table candle",
+        "sourceType": "decorative-emitter",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          252,
+          226,
+          137
+        ],
+        "colorTemperatureEstimateKelvin": 1900,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "decorative",
+        "sourcePixelCenter": [
+          481,
+          629
+        ],
+        "confidenceNotes": "One candle on stacked books on the coffee table."
+      }
+    },
+    {
+      "id": "LIV-E01",
+      "room": "living",
+      "label": "Small glowing shelf ornament",
+      "kind": "decorative",
+      "mainFixture": false,
+      "roi": [
+        558,
+        183,
+        645,
+        275
+      ],
+      "emissiveBbox": [
+        585,
+        204,
+        619,
+        239
+      ],
+      "falloffBbox": [
+        565,
+        190,
+        639,
+        266
+      ],
+      "center": [
+        602,
+        221
+      ],
+      "sourceEstimate": "warm cream",
+      "approxKelvin": 2500,
+      "confidence": "uncertain",
+      "maskMethod": "manual ellipse around bright rounded ornament; exact object type is uncertain",
+      "notes": "This is not counted as a main fixture; it may be a small decorative glow object.",
+      "referenceFile": "public/our-home/rooms/living-isometric.webp",
+      "roiPixelBbox": [
+        558,
+        183,
+        645,
+        275
+      ],
+      "emissivePixelBbox": [
+        585,
+        204,
+        619,
+        239
+      ],
+      "falloffPixelBbox": [
+        565,
+        190,
+        639,
+        266
+      ],
+      "sourceRGB": [
+        223,
+        131,
+        55
+      ],
+      "receiverRGB": [
+        185,
+        101,
+        46
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 602,221",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/living/lights/liv-e01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "LIV-E01",
+        "room": "living",
+        "label": "Small glowing shelf ornament",
+        "sourceType": "decorative-emitter",
+        "referenceEvidence": "uncertain",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          223,
+          131,
+          55
+        ],
+        "colorTemperatureEstimateKelvin": 2500,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "decorative",
+        "sourcePixelCenter": [
+          602,
+          221
+        ],
+        "confidenceNotes": "This is not counted as a main fixture; it may be a small decorative glow object."
+      }
+    },
+    {
+      "id": "KIT-L01",
+      "room": "kitchen",
+      "label": "Rose pendant lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        625,
+        105,
+        809,
+        343
+      ],
+      "emissiveBbox": [
+        686,
+        208,
+        757,
+        255
+      ],
+      "falloffBbox": [
+        633,
+        166,
+        800,
+        333
+      ],
+      "center": [
+        719,
+        204
+      ],
+      "sourceEstimate": "warm cream",
+      "approxKelvin": 2900,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse over the glowing lower shade",
+      "notes": "One pendant fixture. The broader counter and wall light is baked into the reference.",
+      "referenceFile": "public/our-home/rooms/kitchen-isometric.webp",
+      "roiPixelBbox": [
+        625,
+        105,
+        809,
+        343
+      ],
+      "emissivePixelBbox": [
+        686,
+        208,
+        757,
+        255
+      ],
+      "falloffPixelBbox": [
+        633,
+        166,
+        800,
+        333
+      ],
+      "sourceRGB": [
+        143,
+        72,
+        48
+      ],
+      "receiverRGB": [
+        189,
+        128,
+        94
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 719,204",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-l01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "KIT-L01",
+        "room": "kitchen",
+        "label": "Rose pendant lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          143,
+          72,
+          48
+        ],
+        "colorTemperatureEstimateKelvin": 2900,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          719,
+          204
+        ],
+        "confidenceNotes": "One pendant fixture. The broader counter and wall light is baked into the reference."
+      }
+    },
+    {
+      "id": "KIT-SUN01",
+      "room": "kitchen",
+      "label": "Sunlight through window",
+      "kind": "environment",
+      "mainFixture": false,
+      "roi": [
+        145,
+        160,
+        538,
+        600
+      ],
+      "emissiveBbox": [
+        203,
+        210,
+        405,
+        351
+      ],
+      "falloffBbox": [
+        151,
+        171,
+        526,
+        579
+      ],
+      "center": [
+        325,
+        303
+      ],
+      "sourceEstimate": "soft warm daylight",
+      "approxKelvin": 4800,
+      "confidence": "estimated",
+      "maskMethod": "approximate ellipse over the bright window and reflected counter patch",
+      "notes": "Environment/daylight evidence; Kelvin is an art-direction estimate only.",
+      "referenceFile": "public/our-home/rooms/kitchen-isometric.webp",
+      "roiPixelBbox": [
+        145,
+        160,
+        538,
+        600
+      ],
+      "emissivePixelBbox": [
+        203,
+        210,
+        405,
+        351
+      ],
+      "falloffPixelBbox": [
+        151,
+        171,
+        526,
+        579
+      ],
+      "sourceRGB": [
+        196,
+        160,
+        118
+      ],
+      "receiverRGB": [
+        175,
+        108,
+        59
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 325,303",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/kitchen/lights/kit-sun01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "KIT-SUN01",
+        "room": "kitchen",
+        "label": "Sunlight through window",
+        "sourceType": "environmental-source",
+        "referenceEvidence": "estimated",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "environment-or-emissive-mesh",
+        "sourceColorRgb": [
+          196,
+          160,
+          118
+        ],
+        "colorTemperatureEstimateKelvin": 4800,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "environment",
+        "sourcePixelCenter": [
+          325,
+          303
+        ],
+        "confidenceNotes": "Environment/daylight evidence; Kelvin is an art-direction estimate only."
+      }
+    },
+    {
+      "id": "STU-L01",
+      "room": "study",
+      "label": "Brass desk lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        670,
+        332,
+        836,
+        573
+      ],
+      "emissiveBbox": [
+        720,
+        385,
+        772,
+        435
+      ],
+      "falloffBbox": [
+        678,
+        343,
+        826,
+        560
+      ],
+      "center": [
+        751,
+        417
+      ],
+      "sourceEstimate": "warm gold",
+      "approxKelvin": 2700,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse over the glowing shade",
+      "notes": "One electric desk lamp; warm area on desk and wall is baked into source image.",
+      "referenceFile": "public/our-home/rooms/study-isometric.webp",
+      "roiPixelBbox": [
+        670,
+        332,
+        836,
+        573
+      ],
+      "emissivePixelBbox": [
+        720,
+        385,
+        772,
+        435
+      ],
+      "falloffPixelBbox": [
+        678,
+        343,
+        826,
+        560
+      ],
+      "sourceRGB": [
+        253,
+        231,
+        135
+      ],
+      "receiverRGB": [
+        210,
+        126,
+        54
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 751,417",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/study/lights/stu-l01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "STU-L01",
+        "room": "study",
+        "label": "Brass desk lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          253,
+          231,
+          135
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          751,
+          417
+        ],
+        "confidenceNotes": "One electric desk lamp; warm area on desk and wall is baked into source image."
+      }
+    },
+    {
+      "id": "STU-MOON01",
+      "room": "study",
+      "label": "Full moon through window",
+      "kind": "environment",
+      "mainFixture": false,
+      "roi": [
+        260,
+        180,
+        404,
+        304
+      ],
+      "emissiveBbox": [
+        315,
+        210,
+        360,
+        258
+      ],
+      "falloffBbox": [
+        268,
+        188,
+        396,
+        295
+      ],
+      "center": [
+        337,
+        234
+      ],
+      "sourceEstimate": "pale moonlight",
+      "approxKelvin": 7000,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around visible moon disk",
+      "notes": "Environmental moon; Kelvin is a design estimate and not a physical measurement.",
+      "referenceFile": "public/our-home/rooms/study-isometric.webp",
+      "roiPixelBbox": [
+        260,
+        180,
+        404,
+        304
+      ],
+      "emissivePixelBbox": [
+        315,
+        210,
+        360,
+        258
+      ],
+      "falloffPixelBbox": [
+        268,
+        188,
+        396,
+        295
+      ],
+      "sourceRGB": [
+        253,
+        246,
+        222
+      ],
+      "receiverRGB": [
+        166,
+        114,
+        113
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 337,234",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/study/lights/stu-moon01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "STU-MOON01",
+        "room": "study",
+        "label": "Full moon through window",
+        "sourceType": "environmental-source",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "environment-or-emissive-mesh",
+        "sourceColorRgb": [
+          253,
+          246,
+          222
+        ],
+        "colorTemperatureEstimateKelvin": 7000,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "environment",
+        "sourcePixelCenter": [
+          337,
+          234
+        ],
+        "confidenceNotes": "Environmental moon; Kelvin is a design estimate and not a physical measurement."
+      }
+    },
+    {
+      "id": "BED-L01",
+      "room": "bedroom",
+      "label": "Bedside globe lamp",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        730,
+        458,
+        923,
+        701
+      ],
+      "emissiveBbox": [
+        792,
+        504,
+        856,
+        562
+      ],
+      "falloffBbox": [
+        740,
+        470,
+        913,
+        688
+      ],
+      "center": [
+        823,
+        548
+      ],
+      "sourceEstimate": "warm cream",
+      "approxKelvin": 2700,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse over glowing globe shade",
+      "notes": "Single interior lamp on the nightstand.",
+      "referenceFile": "public/our-home/rooms/bedroom-isometric.webp",
+      "roiPixelBbox": [
+        730,
+        458,
+        923,
+        701
+      ],
+      "emissivePixelBbox": [
+        792,
+        504,
+        856,
+        562
+      ],
+      "falloffPixelBbox": [
+        740,
+        470,
+        913,
+        688
+      ],
+      "sourceRGB": [
+        209,
+        142,
+        69
+      ],
+      "receiverRGB": [
+        148,
+        84,
+        37
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 823,548",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-l01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "BED-L01",
+        "room": "bedroom",
+        "label": "Bedside globe lamp",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          209,
+          142,
+          69
+        ],
+        "colorTemperatureEstimateKelvin": 2700,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          823,
+          548
+        ],
+        "confidenceNotes": "Single interior lamp on the nightstand."
+      }
+    },
+    {
+      "id": "BED-MOON01",
+      "room": "bedroom",
+      "label": "Full moon through window",
+      "kind": "environment",
+      "mainFixture": false,
+      "roi": [
+        270,
+        180,
+        411,
+        300
+      ],
+      "emissiveBbox": [
+        306,
+        207,
+        363,
+        260
+      ],
+      "falloffBbox": [
+        277,
+        188,
+        402,
+        292
+      ],
+      "center": [
+        334,
+        234
+      ],
+      "sourceEstimate": "pale moonlight",
+      "approxKelvin": 7000,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around visible moon disk",
+      "notes": "Environmental moon; not an indoor fixture.",
+      "referenceFile": "public/our-home/rooms/bedroom-isometric.webp",
+      "roiPixelBbox": [
+        270,
+        180,
+        411,
+        300
+      ],
+      "emissivePixelBbox": [
+        306,
+        207,
+        363,
+        260
+      ],
+      "falloffPixelBbox": [
+        277,
+        188,
+        402,
+        292
+      ],
+      "sourceRGB": [
+        254,
+        238,
+        197
+      ],
+      "receiverRGB": [
+        165,
+        114,
+        107
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 334,234",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/bedroom/lights/bed-moon01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "BED-MOON01",
+        "room": "bedroom",
+        "label": "Full moon through window",
+        "sourceType": "environmental-source",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "environment-or-emissive-mesh",
+        "sourceColorRgb": [
+          254,
+          238,
+          197
+        ],
+        "colorTemperatureEstimateKelvin": 7000,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "environment",
+        "sourcePixelCenter": [
+          334,
+          234
+        ],
+        "confidenceNotes": "Environmental moon; not an indoor fixture."
+      }
+    },
+    {
+      "id": "BAL-L01",
+      "room": "balcony",
+      "label": "Wall-shelf lantern",
+      "kind": "fixture",
+      "mainFixture": true,
+      "roi": [
+        310,
+        90,
+        460,
+        310
+      ],
+      "emissiveBbox": [
+        367,
+        126,
+        423,
+        187
+      ],
+      "falloffBbox": [
+        319,
+        101,
+        451,
+        299
+      ],
+      "center": [
+        387,
+        179
+      ],
+      "sourceEstimate": "amber lantern",
+      "approxKelvin": 2300,
+      "confidence": "observed",
+      "maskMethod": "manual ellipse around lantern glass",
+      "notes": "One hanging lantern on the wall shelf.",
+      "referenceFile": "public/our-home/rooms/balcony-isometric.webp",
+      "roiPixelBbox": [
+        310,
+        90,
+        460,
+        310
+      ],
+      "emissivePixelBbox": [
+        367,
+        126,
+        423,
+        187
+      ],
+      "falloffPixelBbox": [
+        319,
+        101,
+        451,
+        299
+      ],
+      "sourceRGB": [
+        245,
+        201,
+        124
+      ],
+      "receiverRGB": [
+        159,
+        94,
+        56
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 387,179",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "BAL-L01",
+        "room": "balcony",
+        "label": "Wall-shelf lantern",
+        "sourceType": "electric-fixture",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "point-or-small-area-light",
+        "sourceColorRgb": [
+          245,
+          201,
+          124
+        ],
+        "colorTemperatureEstimateKelvin": 2300,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": true,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "hero",
+        "sourcePixelCenter": [
+          387,
+          179
+        ],
+        "confidenceNotes": "One hanging lantern on the wall shelf."
+      }
+    },
+    {
+      "id": "BAL-L02-CLUSTER",
+      "room": "balcony",
+      "label": "Fairy-light bulbs on the tree",
+      "kind": "decorative-cluster",
+      "mainFixture": false,
+      "roi": [
+        404,
+        278,
+        560,
+        478
+      ],
+      "emissiveBbox": [
+        421,
+        307,
+        508,
+        403
+      ],
+      "emissiveBboxes": [
+        [
+          421,
+          349,
+          443,
+          371
+        ],
+        [
+          466,
+          379,
+          490,
+          403
+        ],
+        [
+          461,
+          317,
+          480,
+          337
+        ],
+        [
+          472,
+          307,
+          491,
+          327
+        ],
+        [
+          486,
+          367,
+          508,
+          391
+        ]
+      ],
+      "falloffBbox": [
+        410,
+        285,
+        555,
+        469
+      ],
+      "center": [
+        485,
+        372
+      ],
+      "sourceEstimate": "warm amber pin lights",
+      "approxKelvin": 2400,
+      "confidence": "observed",
+      "maskMethod": "five separate manual ellipses around visible bulbs; exact wire and partially occluded bulbs remain uncertain",
+      "notes": "Five distinct bulbs can be picked out in the enlarged crop. A later model may use more emissive beads, with only one or two point lights.",
+      "referenceFile": "public/our-home/rooms/balcony-isometric.webp",
+      "roiPixelBbox": [
+        404,
+        278,
+        560,
+        478
+      ],
+      "emissivePixelBbox": [
+        421,
+        307,
+        508,
+        403
+      ],
+      "falloffPixelBbox": [
+        410,
+        285,
+        555,
+        469
+      ],
+      "sourceRGB": [
+        156,
+        64,
+        8
+      ],
+      "receiverRGB": [
+        132,
+        68,
+        26
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 485,372",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-l02-cluster/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "BAL-L02-CLUSTER",
+        "room": "balcony",
+        "label": "Fairy-light bulbs on the tree",
+        "sourceType": "decorative-emitter",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "emissive-instances-plus-one-or-two-cluster-lights",
+        "sourceColorRgb": [
+          156,
+          64,
+          8
+        ],
+        "colorTemperatureEstimateKelvin": 2400,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "decorative",
+        "sourcePixelCenter": [
+          485,
+          372
+        ],
+        "confidenceNotes": "Five distinct bulbs can be picked out in the enlarged crop. A later model may use more emissive beads, with only one or two point lights."
+      }
+    },
+    {
+      "id": "BAL-SKY01",
+      "room": "balcony",
+      "label": "Crescent moon and surrounding sky",
+      "kind": "environment",
+      "mainFixture": false,
+      "roi": [
+        762,
+        54,
+        889,
+        217
+      ],
+      "emissiveBbox": [
+        793,
+        76,
+        858,
+        152
+      ],
+      "falloffBbox": [
+        768,
+        59,
+        882,
+        207
+      ],
+      "center": [
+        826,
+        133
+      ],
+      "sourceEstimate": "pale moonlight",
+      "approxKelvin": 7500,
+      "confidence": "observed",
+      "maskMethod": "manual crescent-shaped mask approximated by a cutout ellipse",
+      "notes": "Environmental moon. Distant skyline and river are handled as separate environmental detail.",
+      "referenceFile": "public/our-home/rooms/balcony-isometric.webp",
+      "roiPixelBbox": [
+        762,
+        54,
+        889,
+        217
+      ],
+      "emissivePixelBbox": [
+        793,
+        76,
+        858,
+        152
+      ],
+      "falloffPixelBbox": [
+        768,
+        59,
+        882,
+        207
+      ],
+      "sourceRGB": [
+        64,
+        50,
+        76
+      ],
+      "receiverRGB": [
+        44,
+        38,
+        79
+      ],
+      "paletteSampling": {
+        "source": "mean sRGB of 11x11 pixel patch centered at 826,133",
+        "receiver": "mean sRGB of the complete light ROI excluding the approximate emissive bbox; includes multiple surfaces and is only a comparative hint"
+      },
+      "approxKelvinIsArtDirectionEstimate": true,
+      "maskCoordinateSpace": "padded-light-region-crop",
+      "manualQA": "approximate mask overlay is included in the room contact sheet; never interpret it as a physically extracted light pass",
+      "artifacts": {
+        "fixtureCrop": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/fixture-crop.webp",
+        "lightRegionCrop": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/light-region-crop.webp",
+        "emissiveMask": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/emissive-mask.png",
+        "falloffGuide": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/falloff-guide.png",
+        "maskOverlay": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/mask-overlay.webp",
+        "palette": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/palette.json",
+        "lightSpec": "docs/our-home-v2/screenshots/crops/balcony/lights/bal-sky01/light-spec.json"
+      },
+      "lightSpec": {
+        "id": "BAL-SKY01",
+        "room": "balcony",
+        "label": "Crescent moon and surrounding sky",
+        "sourceType": "environmental-source",
+        "referenceEvidence": "observed",
+        "localTransform": null,
+        "localTransformStatus": "to_calibrate_after_unified_house_approval",
+        "suggestedEmitter": "environment-or-emissive-mesh",
+        "sourceColorRgb": [
+          64,
+          50,
+          76
+        ],
+        "colorTemperatureEstimateKelvin": 7500,
+        "intensity": null,
+        "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+        "castShadows": false,
+        "meshEmissive": true,
+        "enabledByDefault": true,
+        "performanceTier": "environment",
+        "sourcePixelCenter": [
+          826,
+          133
+        ],
+        "confidenceNotes": "Environmental moon. Distant skyline and river are handled as separate environmental detail."
+      }
+    }
+  ]
+}

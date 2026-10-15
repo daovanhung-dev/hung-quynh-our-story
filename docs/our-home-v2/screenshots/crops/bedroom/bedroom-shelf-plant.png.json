@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    502,
+    92,
+    606,
+    238
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.shelf-plant"
+}

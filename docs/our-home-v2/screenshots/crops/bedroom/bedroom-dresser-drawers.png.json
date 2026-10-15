@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/bedroom-isometric.webp",
+  "bbox": [
+    501,
+    423,
+    745,
+    535
+  ],
+  "paddingPx": 32,
+  "assetId": "bedroom.dresser-drawers"
+}

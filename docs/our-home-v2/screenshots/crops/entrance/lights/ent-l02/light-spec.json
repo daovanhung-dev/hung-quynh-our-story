@@ -1,0 +1,27 @@
+{
+  "id": "ENT-L02",
+  "room": "entrance",
+  "label": "Left interior window lamp",
+  "sourceType": "electric-fixture",
+  "referenceEvidence": "estimated",
+  "localTransform": null,
+  "localTransformStatus": "to_calibrate_after_unified_house_approval",
+  "suggestedEmitter": "point-or-small-area-light",
+  "sourceColorRgb": [
+    224,
+    121,
+    42
+  ],
+  "colorTemperatureEstimateKelvin": 2700,
+  "intensity": null,
+  "attenuation": "not measured from the baked reference; tune with reference-camera comparison",
+  "castShadows": true,
+  "meshEmissive": true,
+  "enabledByDefault": true,
+  "performanceTier": "hero",
+  "sourcePixelCenter": [
+    242,
+    462
+  ],
+  "confidenceNotes": "Fixture silhouette is partly hidden behind window muntins and plants."
+}

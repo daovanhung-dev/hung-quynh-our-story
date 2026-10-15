@@ -1,0 +1,11 @@
+{
+  "source": "public/our-home/rooms/living-isometric.webp",
+  "bbox": [
+    338,
+    454,
+    476,
+    634
+  ],
+  "paddingPx": 32,
+  "assetId": "living.sofa-throw"
+}
