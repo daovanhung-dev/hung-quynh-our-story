@@ -23,6 +23,13 @@
 - `npm run migrate:memories` di chuyển/đổi tên media nguồn theo EXIF. Chỉ chạy cho task migration media được yêu cầu rõ và xem trước tác động.
 - Đọc `.agent/GITHUB_PAGES.md` trước khi đổi build/deploy hoặc base path.
 
+## Quy trình Blender 3D
+
+- Khi task yêu cầu dựng hoặc sửa scene 3D, ưu tiên Blender MCP cục bộ; trước khi sửa hãy đọc trạng thái addon và cấu trúc scene hiện tại.
+- Không xóa scene hoặc asset nguồn nếu chưa được yêu cầu. Giữ file `.blend` có thể chỉnh sửa riêng với GLB đã tối ưu cho web.
+- Dùng Blender Python, Geometry Nodes và vật liệu thủ tục khi phù hợp. Sau khi dựng, kiểm tra bằng viewport hoặc render; không kết luận chất lượng chỉ từ việc script chạy thành công.
+- Không gọi `generate_3d`, API tạo model trả phí, hoặc dịch vụ cần API key/credits. Chỉ dùng asset ngoài khi cần và xác minh giấy phép; ưu tiên Poly Haven CC0.
+
 ## Điều phối và báo cáo
 
 - Chỉ giao việc khi các phần thực sự độc lập. Giao phạm vi rõ và đúng tài liệu context; không giả định agent phụ đã nhận hướng dẫn từ agent chính.

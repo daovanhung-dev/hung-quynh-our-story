@@ -209,3 +209,23 @@ The new materials add visible textile detail in the living and bedroom renders. 
 | `git diff --check` | PASS | No whitespace errors after final documentation edits. |
 
 The production Our Home lazy chunk is 219.24 KB raw / 56.10 KB estimated transfer; the shared Three.js chunk is 578.44 KB / 121.41 KB. Existing stylesheet budget warnings remain limited to LOVE TREASURE and LOVE FIGHT. The work remains local on `main`; the supplied plan file and generated Playwright `test-results/` directory are not part of the intended commit. No push or deploy was performed.
+
+
+### Follow-up: Blender connected-house model (2026-10-19)
+
+Implemented the user-approved Blender plan with Blender 4.5.14 LTS. The Blender build script constructs one connected house scene with a shared root, six room zones, shell, floors, roof, portals, room-specific furnishings, 226 manifest asset IDs, 18 hotspot anchors and nine light fixtures. The editable source is 91.3 MiB under assets/; the runtime connected-house.glb is 8.3 MiB with Draco compression and punctual lights under public/. GLB node extras carry room, asset, portal, hotspot and fixture IDs so the Angular route maps existing actions without recreating room geometry procedurally. GLTFLoader and a locally copied Draco decoder load the scene once into the existing houseRoot; WebP/SVG fallback art remains available.
+
+Visual QA exposed two export/render issues and they were corrected before the final captures: procedural wood ColorRamp output had lost its albedo in GLB, so wood colors now export as base-color factors; the room point lights were too strong for references whose light falloff is baked into the WebPs, so their contribution and the global mood lighting were reduced. Room rugs now sit above floor slabs; living-room frames, shelf, books, plants and glow orb are authored against the calibrated wall plane. The six final room renders, eight overview angles, nine fixture pairs and two mobile views are in docs/our-home-v2/screenshots/. Visual fidelity remains partial: the handcrafted low-poly forms are visibly simpler than the 2.5D illustrations, and hidden surfaces remain inferred. The current limitations are recorded in docs/our-home-v2/QA_REPORT.md.
+
+| Verification | Result | Evidence |
+| --- | --- | --- |
+| npm run check:house-manifest | PASS | 226 records across six rooms; nine fixtures; 18 mapped actions; six source hashes preserved. |
+| npm run check:scripts | PASS | All JavaScript scripts parse. |
+| npx tsc --noEmit -p tsconfig.app.json | PASS | Angular application types compile with the GLTF/Draco loader shims. |
+| npm run our-home:visual-qa | PASS | Six comparisons, eight overview angles, four lamp interaction states, nine fixture pairs and two mobile views. Fixture on/off captures changed 8.246%–43.813% of pixels. |
+| Focused Our Home E2E matrix | PASS | 8 passed, 2 project-specific skips; one GLB request, retained instance, navigation, hotspot/lighting actions, fallback, mobile and reduced-motion behavior. |
+| npm test | PASS | 44/44 tests. |
+| npm run build:pages and npm run verify:artifact | PASS | 1,520 references and letter hash verified; compressed GLB and local Draco decoder included; Blender source excluded. Existing CSS budget warnings remain limited to LOVE FIGHT and LOVE TREASURE. |
+| git diff --check | PASS | No whitespace errors before this worklog entry. |
+
+The local build does not prove that GitHub Pages has deployed the model. At the time these checks were recorded, no push or deployment had been performed. The supplied implementation plan and pre-existing test-results/ files were left unchanged.

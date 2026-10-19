@@ -25,6 +25,7 @@ Tác động phụ của các lệnh khác:
 ## Build và các bước kiểm tra
 
 - `angular.json` copy `public/` nhưng loại `images/memories/**/*.{jpg,jpeg,png,heic}`, `games/sf2.zip` và `games/LOVE_FIGHT_ASSET_PACK_v1/**/*`.
+- Our Home cần `our-home/models/connected-house.glb` cùng decoder Draco tại `our-home/draco/`; `prebuild` đồng bộ decoder từ đúng phiên bản Three.js trong dependency lockfile, còn artifact verifier kiểm tra GLB/WASM. Nguồn Blender `.blend` nằm ngoài `public/` và không được đưa vào Pages.
 - Memory variants sinh tự động và asset runtime `public/games/love-fight/` nằm trong cây public được copy. Asset pack chỉ để tham khảo, không được copy như app asset.
 - Dù tên có đuôi `.zip`, nội dung hiện tại của `public/games/sf2.zip` được nhận diện là trang HTML challenge, không phải ZIP archive. App không dùng file này và build loại nó theo path.
 - `scripts/prepare-static-host.mjs` đổi font URL root-relative `/fonts/` thành `fonts/` tương đối trong HTML (kể cả critical CSS inline) và CSS đã compile, rồi copy HTML đã sửa thành `404.html` để SPA fallback và tạo `.nojekyll`. `scripts/verify-static-artifact.mjs` từ chối artifact nếu HTML/CSS còn font URL root-relative.

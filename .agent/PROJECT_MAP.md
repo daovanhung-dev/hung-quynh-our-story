@@ -28,8 +28,9 @@ Trang chào gốc dùng `SiteEntryService`; chơi lại hành trình sinh nhật
 ### Our Home 3D
 
 - `features/our-home/content/house-layout.content.ts` là nguồn tọa độ zone, portal, wall và window opening dùng chung.
-- `features/our-home/components/create-unified-house.ts` dựng một `houseRoot` bền vững, chuyển visibility theo camera và đăng ký ánh sáng/interactions; không dựng lại ngôi nhà khi đổi phòng.
-- `features/our-home/components/house-3d-room.ts` dựng nội thất từng zone. Ảnh isometric WebP vẫn là tài liệu so sánh và fallback, không phải model runtime.
+- `features/our-home/components/create-unified-house.ts` tải một GLB vào `houseRoot` bền vững, ánh xạ zone/portal/hotspot/đèn và chuyển visibility theo camera; không tải lại model khi đổi phòng.
+- `assets/our-home/build-connected-house.py` dựng nguồn Blender `assets/our-home/connected-house.blend` và xuất `public/our-home/models/connected-house.glb`. GLB chứa một root, 226 node ID kiểm kê, 18 hotspot và 9 đèn; chỉ GLB được copy vào Pages.
+- `public/our-home/rooms/*.webp` là ảnh so sánh và fallback, SVG tiếp tục là fallback thay thế. `house-3d-room.ts` là builder procedural cũ, không còn nằm trên đường tải runtime.
 - Khi đổi layout, kiểm tra portal graph, hotspot projection, camera focus, fallback WebGL, mobile và reduced motion. Kiểm tra `/our-home` không được thêm media gốc vào artifact.
 
 ```mermaid

@@ -118,6 +118,70 @@ for (const light of lights.sources) {
 }
 check(lightIds.size === 17, `expected 17 fixture, decorative and environment records, got ${lightIds.size}`);
 
+const connectedHousePath = resolve(root, 'public/our-home/models/connected-house.glb');
+const editableHousePath = resolve(root, 'assets/our-home/connected-house.blend');
+check(await exists(connectedHousePath), 'runtime connected-house.glb is missing');
+check(await exists(editableHousePath), 'editable Blender source connected-house.blend is missing');
+for (const filename of ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js']) {
+  check(await exists(resolve(root, 'public/our-home/draco', filename)), `local Draco decoder file is missing: ${filename}`);
+}
+if (await exists(connectedHousePath)) {
+  const glb = await readFile(connectedHousePath);
+  check(glb.toString('ascii', 0, 4) === 'glTF', 'connected house must be a binary glTF (GLB)');
+  check(glb.readUInt32LE(4) === 2, 'connected house GLB must use glTF 2.0');
+  check(glb.readUInt32LE(8) === glb.length, 'connected house GLB header length differs from the file');
+  const jsonLength = glb.readUInt32LE(12);
+  check(glb.readUInt32LE(16) === 0x4e4f534a, 'connected house first GLB chunk must be JSON');
+  if (jsonLength > 0 && 20 + jsonLength <= glb.length) {
+    let model;
+    try { model = JSON.parse(glb.toString('utf8', 20, 20 + jsonLength)); }
+    catch { check(false, 'connected house GLB JSON chunk is invalid'); }
+    if (model) {
+      const names = model.nodes.map((node) => node.name).filter(Boolean);
+      const nameSet = new Set(names);
+      const expectedNodeNames = [
+        'HUNG_QUYNH_CONNECTED_HOUSE', 'house-structure', 'house-roof',
+        ...expectedRooms.map((room) => `zone-${room}`),
+        ...manifest.assets.map((asset) => `asset:${asset.id}`),
+        ...requiredMainLights.map((fixture) => `render-light:${fixture}`),
+        ...manifest.hotspotContract.map(({ room, hotspotId }) => `hotspot-anchor:${room}:${hotspotId}`)
+      ];
+      for (const name of expectedNodeNames) check(nameSet.has(name), `connected house GLB is missing node ${name}`);
+      const nodesByName = new Map();
+      for (const [index, node] of model.nodes.entries()) {
+        if (!node.name) continue;
+        const matches = nodesByName.get(node.name) ?? [];
+        matches.push(index);
+        nodesByName.set(node.name, matches);
+      }
+      const containsMesh = (nodeIndex, visited = new Set()) => {
+        if (visited.has(nodeIndex)) return false;
+        visited.add(nodeIndex);
+        const node = model.nodes[nodeIndex];
+        if (Number.isInteger(node?.mesh)) return true;
+        return (node?.children ?? []).some((childIndex) => containsMesh(childIndex, visited));
+      };
+      for (const asset of manifest.assets) {
+        const matches = nodesByName.get(`asset:${asset.id}`) ?? [];
+        check(matches.length > 0, `connected house is missing asset node asset:${asset.id}`);
+        const represented = matches.some((index) => model.nodes[index].extras?.representedByStructure === true);
+        const detailed = matches.some((index) => {
+          const node = model.nodes[index];
+          return ['bespoke-authored', 'reference-shaped-detail'].includes(node.extras?.modelingTier)
+            && containsMesh(index);
+        });
+        check(represented || detailed, `asset ${asset.id} must have visible mesh geometry or an explicit shared-structure mapping`);
+      }
+      check(names.filter((name) => name === 'HUNG_QUYNH_CONNECTED_HOUSE').length === 1, 'GLB must contain exactly one connected-house root');
+      check(model.scenes?.[model.scene ?? 0]?.nodes?.length === 1, 'GLB scene must have exactly one top-level house root');
+      check((model.extensionsUsed ?? []).includes('KHR_lights_punctual'), 'GLB must export interactive room point lights');
+      check((model.extensions?.KHR_lights_punctual?.lights ?? []).length === requiredMainLights.length, 'GLB must contain exactly nine exported main lights');
+      check((model.extensionsUsed ?? []).includes('KHR_draco_mesh_compression'), 'GLB meshes must use Draco compression');
+      check(!model.nodes.some((node) => /^Reference Camera/.test(node.name ?? '')), 'render-only Blender cameras must not be exported');
+    }
+  }
+}
+
 for (const source of imageMetadata.sourceImages) {
   check(expectedRooms.includes(source.room), `${source.room}: unknown room in source metadata`);
   check(source.width === 1024 && source.height === 1024, `${source.room}: source must be 1024x1024`);

@@ -115,26 +115,25 @@ test('the four approved gallery photos are explicit existing couple memories', a
   for (const id of selection) assert.match(generated, new RegExp(`"id":\\s*"${id}"`), `${id} must exist in the generated catalog`);
 });
 
-test('all six rooms have detailed 3D models plus optimized local WebP and script-free SVG fallbacks', async () => {
+test('Our Home loads one Blender-authored house and keeps six local WebP and SVG fallbacks', async () => {
   const rooms = ['entrance', 'living', 'kitchen', 'study', 'bedroom', 'balcony'];
   const directory = resolve(root, 'public/our-home/rooms');
   const expectedAssets = rooms.flatMap((room) => [`${room}.svg`, `${room}-isometric.webp`]).sort();
   assert.deepEqual((await readdir(directory)).sort(), expectedAssets);
   const scene = await readFeature('components/house-scene.component.ts');
-  const model = await readFeature('components/house-3d-room.ts');
   assert.match(scene, /-isometric\.webp/);
   assert.match(scene, /rooms\/\$\{roomId\}\$\{extension\}/);
-  assert.match(model, /new THREE\.BoxGeometry/);
-  assert.match(model, /createPaddedBoxGeometry/);
-  assert.match(model, /function leafPaint/);
-  assert.match(model, /rose-woven-upholstery\.webp/);
-  assert.match(model, /rose-floral-rug\.webp/);
-  assert.match(model, /rose-floral-rug-height\.webp/);
-  assert.match(model, /rose-quilted-duvet\.webp/);
-  assert.match(model, /rose-quilted-duvet-height\.webp/);
-  assert.match(model, /new THREE\.CylinderGeometry/);
-  assert.match(model, /anchors\.set\('moon'/);
-  for (const room of rooms) assert.match(model, new RegExp(`case '${room}'`));
+  const runtime = await readFeature('components/create-unified-house.ts');
+  const blenderBuild = await readFile(resolve(root, 'assets/our-home/build-connected-house.py'), 'utf8');
+  assert.match(runtime, /new GLTFLoader\(\)/);
+  assert.match(runtime, /our-home\/models\/connected-house\.glb/);
+  assert.match(runtime, /modelInstanceCount.*=.*1/);
+  assert.match(runtime, /hotspot-anchor:/);
+  assert.match(runtime, /setFixtureEnabled/);
+  assert.doesNotMatch(scene, /createHouse3DRoom/);
+  assert.match(blenderBuild, /HUNG_QUYNH_CONNECTED_HOUSE/);
+  assert.match(blenderBuild, /optimize_mesh_groups/);
+  assert.match(blenderBuild, /ROOM_IDS = \["entrance", "living", "kitchen", "study", "bedroom", "balcony"\]/);
   let totalRasterBytes = 0;
   for (const room of rooms) {
     const svgPath = resolve(directory, `${room}.svg`);

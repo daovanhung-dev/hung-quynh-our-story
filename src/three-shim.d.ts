@@ -80,6 +80,7 @@ declare module 'three' {
     addEventListener(type: string, listener: () => void): void;
     traverse(callback: (object: Object3D) => void): void;
     clear(): void;
+    removeFromParent(): this;
   }
 
   export class Group extends Object3D {}
@@ -206,6 +207,7 @@ declare module 'three' {
     map: Texture | null;
     side: number;
     transparent: boolean;
+    clone(): Material;
     dispose(): void;
   }
 

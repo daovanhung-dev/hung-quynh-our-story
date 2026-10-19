@@ -24,6 +24,7 @@
 
 - Ảnh/video nguồn nằm trong `public/images/memories/`; thư mục theo ngày có thể chứa `metadata.json`, còn `_unresolved` giữ media chưa xác định được ngày.
 - Các biến thể media được tạo trong `public/images/generated/memories/` và bị Git ignore; index kiểu TypeScript được tạo tại `src/app/generated/memories.generated.ts`. Không sửa file sinh tự động bằng tay.
+- Our Home runtime tải một `public/our-home/models/connected-house.glb` vào `houseRoot`; Blender source nằm trong `assets/our-home/connected-house.blend` và không được copy vào Pages. Xem `.agent/PROJECT_MAP.md` và `docs/our-home-v2/REFERENCE_ASSET_AUDIT.md` trước khi đổi model/inventory.
 - Build và artifact verifier hiện có kiểm tra base href gắn với tên repo. Xem hướng dẫn Pages trước khi đổi tên repo hoặc đường dẫn deploy.
 - Route `/hint/miss-you` dùng surprise gate theo `sessionStorage` của tab; thư tại `public/content/love-letter-miss-you.md` và mọi media trong bundle Pages là nội dung công khai. SHA-256 thư được kiểm ở unit test và artifact verifier.
 - Catalog `core/content/music-tracks.content.ts` là nguồn track chung cho Museum, Love Treasure và Miss You; ảnh tim lấy bốn ID ổn định từ `MemoryService`, còn nền thu là WebP cục bộ có gradient fallback.

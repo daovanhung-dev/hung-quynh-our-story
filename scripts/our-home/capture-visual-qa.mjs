@@ -60,25 +60,14 @@ try {
     await desktop.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
     await desktop.evaluate(() => document.querySelector('.view-button[aria-label="Đưa phòng về góc ảnh gốc"]')?.click());
     await desktop.waitForTimeout(720);
-    if (room.id === 'living' || room.id === 'bedroom') {
-      await desktop.waitForFunction((roomId) => {
+    await desktop.waitForFunction((roomId) => {
         const component = window.ng?.getComponent(document.querySelector('app-house-scene'));
-        let textureLoaded = false;
-        component?.house?.root?.traverse((object) => {
-          if (!object.isMesh) return;
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          for (const material of materials) {
-            const colorImage = material.map?.image;
-            const heightImage = material.bumpMap?.image;
-            if (roomId === 'living' && object.name.includes('woven patterned rug') && colorImage?.complete && colorImage.naturalWidth > 0 && colorImage.src.includes('rose-floral-rug.webp')) textureLoaded = true;
-            if (roomId === 'bedroom' && object.name.includes('soft rose duvet')
-              && colorImage?.complete && colorImage.naturalWidth > 0 && colorImage.src.includes('rose-quilted-duvet.webp')
-              && heightImage?.complete && heightImage.naturalWidth > 0 && heightImage.src.includes('rose-quilted-duvet-height.webp')) textureLoaded = true;
-          }
-        });
-        return textureLoaded;
-      }, room.id, { timeout: 15_000 });
-    }
+        return component?.house?.root?.userData?.worldModel === 'connected-house'
+          && component.house.root.userData.modelInstanceCount === 1
+          && component.house.zones.size === 6
+          && component.house.anchors.size === 18
+          && component.house.lights.getFixtureIds().length === 9;
+    }, room.id, { timeout: 15_000 });
     const renderPath = join(renderDirectory, `our-home-final-${room.id}.png`);
     await desktop.locator('.scene-stage').screenshot({ path: renderPath, animations: 'disabled', scale: 'css' });
 

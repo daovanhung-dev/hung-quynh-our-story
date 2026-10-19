@@ -260,7 +260,7 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: compactViewport ? 'low-power' : 'high-performance' });
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.2;
+      this.renderer.toneMappingExposure = .95;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.autoUpdate = false;
       this.renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -272,7 +272,7 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.scene.background = null;
       this.environmentTexture = createWarmStudioEnvironment();
       this.scene.environment = this.environmentTexture;
-      this.scene.environmentIntensity = .25;
+      this.scene.environmentIntensity = .12;
       // A warm window bounce and a cooler fill preserve the reference's soft, photographic contrast.
       this.hemisphereLight = new THREE.HemisphereLight('#fff0df', '#503b42', .95);
       this.scene.add(this.hemisphereLight);
@@ -349,7 +349,8 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.updateHotspotProjection();
       this.updateRotationValue();
       this.scheduleShadowUpgrade();
-    } catch {
+    } catch (error) {
+      console.error('Our Home 3D scene initialization failed.', error);
       this.fallBackToArtwork();
     }
   }
@@ -647,11 +648,11 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   private applyMoodLighting(): void {
     const presets = {
-      dawn: { sky: '#f5c8a7', ground: '#573b45', hemisphere: .9, key: '#ffd2a0', keyIntensity: 1.2, bounce: '#ffc186', bounceIntensity: .38, rim: '#c2b8d0', rimIntensity: .12 },
-      day: { sky: '#fff0df', ground: '#503b42', hemisphere: 1, key: '#fff0dc', keyIntensity: 1.5, bounce: '#ffd9b6', bounceIntensity: .34, rim: '#bdcde3', rimIntensity: .16 },
-      sunset: { sky: '#e9b09d', ground: '#49313f', hemisphere: .78, key: '#ffc18f', keyIntensity: 1.15, bounce: '#f49b77', bounceIntensity: .38, rim: '#b6a3c1', rimIntensity: .11 },
+      dawn: { sky: '#f5c8a7', ground: '#573b45', hemisphere: .46, key: '#ffd2a0', keyIntensity: .68, bounce: '#ffc186', bounceIntensity: .16, rim: '#c2b8d0', rimIntensity: .06 },
+      day: { sky: '#fff0df', ground: '#503b42', hemisphere: .52, key: '#fff0dc', keyIntensity: .78, bounce: '#ffd9b6', bounceIntensity: .15, rim: '#bdcde3', rimIntensity: .07 },
+      sunset: { sky: '#e9b09d', ground: '#49313f', hemisphere: .4, key: '#ffc18f', keyIntensity: .6, bounce: '#f49b77', bounceIntensity: .15, rim: '#b6a3c1', rimIntensity: .055 },
       // Keep the night window cool while the room surfaces stay warmly lit like the reference.
-      night: { sky: '#f3d5c1', ground: '#684d4d', hemisphere: .9, key: '#ffd2ac', keyIntensity: .84, bounce: '#ffb77e', bounceIntensity: .42, rim: '#a9b8dd', rimIntensity: .2 }
+      night: { sky: '#f3d5c1', ground: '#684d4d', hemisphere: .42, key: '#ffd2ac', keyIntensity: .46, bounce: '#ffb77e', bounceIntensity: .17, rim: '#a9b8dd', rimIntensity: .09 }
     } as const;
     const referenceMoods: Readonly<Record<HouseRoomId, keyof typeof presets>> = {
       entrance: 'sunset', living: 'sunset', kitchen: 'day', study: 'night', bedroom: 'night', balcony: 'night'

@@ -39,6 +39,10 @@ async function expectViewMode(page: import('@playwright/test').Page, mode: 'focu
 
 test('direct route opens the house and every room remains freely accessible', async ({ page }) => {
   test.setTimeout(120_000);
+  let houseModelRequests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/our-home/models/connected-house.glb')) houseModelRequests += 1;
+  });
   await page.goto('/our-home');
   await expect(page.getByRole('heading', { name: /Ngôi nhà nhỏ/i })).toBeVisible();
   await expect(page.locator('.welcome-card')).toBeVisible();
@@ -88,6 +92,7 @@ test('direct route opens the house and every room remains freely accessible', as
       await page.keyboard.press('Escape');
     }
   }
+  if (initialStatus === 'ready') expect(houseModelRequests).toBe(1);
 });
 
 test('welcome darkens the entrance and the greeting wakes the house before entry', async ({ page }, testInfo) => {
