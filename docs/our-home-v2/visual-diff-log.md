@@ -17,7 +17,7 @@ The reference files are stylized 2.5D renders with light baked into the pixels. 
 
 ## Shared rendering notes
 
-- The render uses ACES tone mapping, warm hemisphere and directional fill, VSM shadows, material textures, and real point-light fixtures with separate on/off states.
+- The render uses ACES tone mapping at 1.18 exposure, warm hemisphere fill at 1.3, directional fill at 1.15, VSM shadows, material textures, and real point-light fixtures with separate on/off states.
 - A generated 384×384 rose upholstery texture is used as a bump map on selected padded fabric objects. Generated 512×512 diffuse and height maps add a floral weave to the living/bedroom rugs and subtle quilting to the bedroom duvet. Procedural leaf textures add color gradients and veins to room foliage. These maps supplement 3D geometry; none is used as a flat room image.
 - The local QA captures cover six room comparisons, eight overview rotations, four room-lamp interaction states, nine fixture on/off pairs, and two mobile views. Pixel-change ratios confirm that fixtures affect the render; they do not measure photometric accuracy.
 - Visual fidelity remains **PARTIAL**. The source pictures are substantially denser and more art-directed than the hand-built geometry. More authored high-detail models, finer textile folds, and calibrated per-room lighting are still needed for a close match.

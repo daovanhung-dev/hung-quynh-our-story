@@ -30,7 +30,7 @@
 | `npm run build:pages` | **PASS** — production build and integrated artifact verification succeeded under `/hung-quynh-our-story/`; 1,520 references checked, letter hash verified, new Our Home textures present, original-resolution memory photos excluded. |
 | `git diff --check` | **PASS** after the final documentation update. |
 
-The production build reports the existing component stylesheet budget warnings for LOVE TREASURE (19.99 kB vs 12 kB) and LOVE FIGHT (19.09 kB vs 12 kB). No new dependency was added. The Our Home lazy chunk is 219.15 kB raw / 56.09 kB estimated transfer; the shared Three.js chunk is 578.44 kB raw / 121.29 kB estimated transfer.
+The production build reports the existing component stylesheet budget warnings for LOVE TREASURE (19.99 kB vs 12 kB) and LOVE FIGHT (19.09 kB vs 12 kB). No new dependency was added. The Our Home lazy chunk is 219.24 kB raw / 56.10 kB estimated transfer; the shared Three.js chunk is 578.44 kB raw / 121.41 kB estimated transfer.
 
 ## Visual evidence
 
@@ -41,11 +41,11 @@ The production build reports the existing component stylesheet budget warnings f
 - Nine fixture on/off pairs and contact sheet: `screenshots/lighting/fixture-*.webp`, `fixtures-on-off-contact-sheet.webp`
 - Mobile renders: `screenshots/mobile/`
 
-Visible-pixel changes in the latest nine fixture pairs were: ENT-L01 4.123%, ENT-L02 0.814%, ENT-L03 0.565%, LIV-L01 11.961%, LIV-L02 4.833%, KIT-L01 10.057%, STU-L01 17.526%, BED-L01 7.197%, BAL-L01 6.487%. These numbers show that each fixture state changes the render; they do not measure photometric accuracy.
+Visible-pixel changes in the latest nine fixture pairs were: ENT-L01 3.705%, ENT-L02 0.731%, ENT-L03 0.538%, LIV-L01 10.752%, LIV-L02 4.451%, KIT-L01 8.770%, STU-L01 16.953%, BED-L01 6.514%, BAL-L01 6.369%. These numbers show that each fixture state changes the render; they do not measure photometric accuracy.
 
 ## Rendering and performance notes
 
-- The renderer uses ACES filmic tone mapping, warm hemisphere/directional fill, 512×512 VSM soft shadows (six blur samples desktop, four compact), and a capped DPR of 1.5 desktop / 1.25 compact.
+- The renderer uses ACES filmic tone mapping at 1.18 exposure, warm hemisphere fill at 1.3 and directional fill at 1.15, 512×512 VSM soft shadows (six blur samples desktop, four compact), and a capped DPR of 1.5 desktop / 1.25 compact.
 - Static room meshes are batched by compatible geometry attributes and material, while instanced foliage and interactive objects retain their behavior. Camera transitions render once per frame instead of drawing an extra pre-transition frame.
 - The model uses original Three.js geometry, local Canvas textures and local WebP material maps. The 384×384 upholstery bump map is about 52 KB; the 512×512 rose floral rug diffuse/height pair is about 178 KB; the 512×512 quilted duvet pair is about 121 KB. All material URLs are base-aware and locally served. No external model, texture URL, or new package was added; Three.js is already a project dependency under its MIT license.
 - The local route is `http://127.0.0.1:4200/our-home/`. A successful local build does not prove GitHub Pages deployment or a physical-device experience.

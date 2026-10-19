@@ -189,19 +189,26 @@ class RoomBuilder {
 
   drapedFabric(parent: THREE.Object3D, name: string, position: XYZ, size: readonly [number, number], top: number, color: string, hotspotId?: string): THREE.Mesh {
     const geometry = createDrapedFabricGeometry(size[0], size[1], top);
-    const material = name === 'soft rose duvet with loose edge drape'
-      ? new THREE.MeshPhysicalMaterial({
+    let material: THREE.MeshStandardMaterial;
+    if (name === 'soft rose duvet with loose edge drape') {
+      const duvetMap = getSharedHouseTexture('our-home/textures/rose-quilted-duvet.webp', true);
+      const duvetHeight = getSharedHouseTexture('our-home/textures/rose-quilted-duvet-height.webp');
+      duvetMap.repeat.set(2.1, 1.7);
+      duvetHeight.repeat.set(2.1, 1.7);
+      material = new THREE.MeshPhysicalMaterial({
         color: '#ffffff',
-        map: getSharedHouseTexture('our-home/textures/rose-quilted-duvet.webp', true),
-        bumpMap: getSharedHouseTexture('our-home/textures/rose-quilted-duvet-height.webp'),
-        bumpScale: .032,
+        map: duvetMap,
+        bumpMap: duvetHeight,
+        bumpScale: .021,
         roughness: .98,
         sheen: .24,
         sheenRoughness: .96,
         sheenColor: '#f5d7d4',
         side: THREE.DoubleSide
-      })
-      : this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
+      });
+    } else {
+      material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
+    }
     return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
