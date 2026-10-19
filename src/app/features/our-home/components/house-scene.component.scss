@@ -81,6 +81,7 @@
 .mood-night .scene-wash { background: #2826504f; }
 .is-lamp-off .scene-wash { background: #211c355e; }
 .mood-night.is-lamp-off .scene-wash { background: #17152b8a; }
+.scene-stage[data-render-status="ready"] .scene-wash { background: transparent; }
 
 .scene-hotspots {
   position: absolute;

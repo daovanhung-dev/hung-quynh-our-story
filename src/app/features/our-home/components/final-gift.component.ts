@@ -27,8 +27,8 @@ import { FINAL_LETTER } from '../content/letters.content';
         <div class="action-links">
           <button type="button" (click)="replay.emit()">Xem lại từ đầu</button>
           <button type="button" (click)="returnHome.emit()">Quay về căn nhà</button>
-          <a routerLink="/events" (click)="returnHome.emit()">Về các lựa chọn</a>
-          <a routerLink="/timeline" (click)="returnHome.emit()">Về góc kỷ niệm</a>
+          <a routerLink="/events">Về các lựa chọn</a>
+          <a routerLink="/timeline">Về góc kỷ niệm</a>
         </div>
       </div>
     </section>

@@ -117,7 +117,7 @@ import type { HouseDialogState, HouseHotspot, HouseRoomId } from './models/our-h
                         @if (failedPhotoIds().has(photo.id)) {
                           <span class="photo-fallback" aria-hidden="true">♡<small>Khung ảnh</small></span>
                         } @else {
-                          <img [src]="photo.thumbnailSrc || photo.src" [attr.alt]="photo.alt || 'Ảnh kỷ niệm'" loading="lazy" (error)="markPhotoFailed(photo.id)">
+                          <img [src]="photo.thumbnailSrc || photo.src" [attr.alt]="photo.alt || 'Ảnh kỷ niệm'" loading="eager" (error)="markPhotoFailed(photo.id)">
                         }
                       </button>
                     }

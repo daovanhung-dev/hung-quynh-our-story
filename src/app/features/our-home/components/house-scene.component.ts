@@ -12,6 +12,43 @@ interface ProjectedHotspot {
   readonly visible: boolean;
 }
 
+function createWarmStudioEnvironment(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  if (context) {
+    const sky = context.createLinearGradient(0, 0, 0, canvas.height);
+    sky.addColorStop(0, '#384055');
+    sky.addColorStop(.42, '#b48a7c');
+    sky.addColorStop(.72, '#f3d5b2');
+    sky.addColorStop(1, '#6b514e');
+    context.fillStyle = sky;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    for (const panel of [
+      { x: .25, y: .48, color: '#fff0cf' },
+      { x: .74, y: .42, color: '#ffd69a' },
+      { x: .93, y: .54, color: '#f7c783' }
+    ]) {
+      const light = context.createRadialGradient(
+        canvas.width * panel.x, canvas.height * panel.y, 12,
+        canvas.width * panel.x, canvas.height * panel.y, canvas.width * .18
+      );
+      light.addColorStop(0, `${panel.color}26`);
+      light.addColorStop(.42, `${panel.color}14`);
+      light.addColorStop(1, `${panel.color}00`);
+      context.fillStyle = light;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  const environment = new THREE.CanvasTexture(canvas);
+  environment.colorSpace = THREE.SRGBColorSpace;
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  environment.generateMipmaps = true;
+  environment.minFilter = THREE.LinearMipmapLinearFilter;
+  return environment;
+}
+
 @Component({
   selector: 'app-house-scene',
   standalone: true,
@@ -22,14 +59,14 @@ interface ProjectedHotspot {
       <canvas
         #canvas
         class="house-canvas"
-        [class.is-hidden]="renderStatus() === 'fallback'"
+        [class.is-hidden]="renderStatus() !== 'ready'"
         data-world-model="connected-house"
         aria-hidden="true"
         (pointerdown)="onCanvasPointerDown($event)"
         (pointerup)="onCanvasPointerUp($event)"
         (pointercancel)="clearCanvasPointer()"
       ></canvas>
-      @if (renderStatus() === 'fallback') {
+      @if (renderStatus() !== 'ready') {
         @if (!failedArtworkRooms().has(room.id)) {
           <img class="room-art" [attr.data-room-art]="room.id" [src]="artworkPath(room.id)" alt="" aria-hidden="true" draggable="false" fetchpriority="high" decoding="async" (load)="animateArtwork($event)" (error)="onArtworkError(room.id)">
         } @else {
@@ -124,6 +161,11 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   };
   private renderer?: THREE.WebGLRenderer;
   private scene?: THREE.Scene;
+  private environmentTexture?: THREE.CanvasTexture;
+  private hemisphereLight?: THREE.HemisphereLight;
+  private keyLight?: THREE.DirectionalLight;
+  private windowBounceLight?: THREE.DirectionalLight;
+  private coolRimLight?: THREE.DirectionalLight;
   private camera?: THREE.OrthographicCamera;
   private controls?: OrbitControls;
   private house?: UnifiedHouseRuntime;
@@ -133,6 +175,10 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   private transitionFrame = 0;
   private transitionToken = 0;
   private resizeObserver?: ResizeObserver;
+  private initializationTimer?: number;
+  private shadowUpgradeTimer?: number;
+  private viewInitialized = false;
+  private initializationStarted = false;
   private pendingCanvasPointer?: { id: number; x: number; y: number };
   private disposed = false;
   private readonly vectorFallbackRooms = signal<ReadonlySet<HouseRoomId>>(new Set());
@@ -152,10 +198,26 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   ] as const;
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['introStage'] && this.viewInitialized && this.introStage !== 'welcome') {
+      this.scheduleSceneInitialization();
+    }
+    if (changes['mood'] && this.scene) {
+      this.applyMoodLighting();
+      if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
+      this.renderScene();
+    }
     if (changes['room'] && this.room) {
       if (this.house && !changes['room'].firstChange) this.saveCurrentPose();
       this.currentRoomId = this.room.id;
-      if (this.renderer && this.scene && this.house) this.focusRoom(this.room.id, false, false);
+      if (this.renderer && this.scene && this.house) {
+        if (this.house.zones.has(this.room.id)) {
+          this.renderStatus.set('ready');
+          this.focusRoom(this.room.id, false, false);
+        } else {
+          this.renderStatus.set('starting');
+          void this.loadRoomAndFocus(this.room.id);
+        }
+      }
     }
     if (changes['lampOn'] && this.house && this.room) {
       const fixtureId = INTERACTIVE_FIXTURE_BY_ROOM[this.room.id];
@@ -166,14 +228,39 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   ngAfterViewInit(): void {
+    this.canvasRef.nativeElement.addEventListener('webglcontextlost', this.contextLostListener);
+    const windowRef = this.canvasRef.nativeElement.ownerDocument.defaultView;
+    if (!windowRef) {
+      this.fallBackToArtwork();
+      return;
+    }
+    this.viewInitialized = true;
+    this.scheduleSceneInitialization();
+  }
+
+  private scheduleSceneInitialization(): void {
+    if (this.disposed || this.initializationStarted || this.initializationTimer !== undefined || this.introStage === 'welcome') return;
+    const windowRef = this.canvasRef.nativeElement.ownerDocument.defaultView;
+    if (!windowRef) {
+      this.fallBackToArtwork();
+      return;
+    }
+    this.initializationTimer = windowRef.setTimeout(() => {
+      this.initializationTimer = undefined;
+      this.initializationStarted = true;
+      void this.initializeScene();
+    }, 220);
+  }
+
+  private async initializeScene(): Promise<void> {
+    if (this.disposed || !this.room) return;
     const canvas = this.canvasRef.nativeElement;
-    canvas.addEventListener('webglcontextlost', this.contextLostListener);
     try {
       const compactViewport = this.canvasRef.nativeElement.ownerDocument.defaultView?.matchMedia('(max-width: 700px)').matches ?? false;
       this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: compactViewport ? 'low-power' : 'high-performance' });
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.18;
+      this.renderer.toneMappingExposure = 1.2;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.autoUpdate = false;
       this.renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -183,24 +270,35 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
 
       this.scene = new THREE.Scene();
       this.scene.background = null;
-      // Warm fill lifts shadowed plaster and fabric while leaving the practical lamps readable.
-      this.scene.add(new THREE.HemisphereLight('#ffe8d4', '#523744', 1.3));
-      const keyLight = new THREE.DirectionalLight('#fff0dc', 1.15);
-      keyLight.position.set(-1.6, 10, 4.3);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(512, 512);
-      keyLight.shadow.camera.left = -13;
-      keyLight.shadow.camera.right = 13;
-      keyLight.shadow.camera.top = 12;
-      keyLight.shadow.camera.bottom = -12;
-      keyLight.shadow.camera.near = 0.5;
-      keyLight.shadow.camera.far = 42;
-      keyLight.shadow.camera.updateProjectionMatrix();
-      keyLight.shadow.bias = -0.001;
-      keyLight.shadow.normalBias = 0.025;
-      keyLight.shadow.radius = 10;
-      keyLight.shadow.blurSamples = compactViewport ? 4 : 6;
-      this.scene.add(keyLight);
+      this.environmentTexture = createWarmStudioEnvironment();
+      this.scene.environment = this.environmentTexture;
+      this.scene.environmentIntensity = .25;
+      // A warm window bounce and a cooler fill preserve the reference's soft, photographic contrast.
+      this.hemisphereLight = new THREE.HemisphereLight('#fff0df', '#503b42', .95);
+      this.scene.add(this.hemisphereLight);
+      this.keyLight = new THREE.DirectionalLight('#fff0dc', 1.55);
+      this.keyLight.position.set(-1.6, 10, 4.3);
+      this.keyLight.castShadow = true;
+      this.keyLight.shadow.mapSize.set(compactViewport ? 768 : 1024, compactViewport ? 768 : 1024);
+      this.keyLight.shadow.camera.left = -13;
+      this.keyLight.shadow.camera.right = 13;
+      this.keyLight.shadow.camera.top = 12;
+      this.keyLight.shadow.camera.bottom = -12;
+      this.keyLight.shadow.camera.near = 0.5;
+      this.keyLight.shadow.camera.far = 42;
+      this.keyLight.shadow.camera.updateProjectionMatrix();
+      this.keyLight.shadow.bias = -0.001;
+      this.keyLight.shadow.normalBias = 0.025;
+      this.keyLight.shadow.radius = 6;
+      this.keyLight.shadow.blurSamples = compactViewport ? 5 : 8;
+      this.scene.add(this.keyLight);
+      this.windowBounceLight = new THREE.DirectionalLight('#ffd9b6', .34);
+      this.windowBounceLight.position.set(7, 4, 2);
+      this.scene.add(this.windowBounceLight);
+      this.coolRimLight = new THREE.DirectionalLight('#bdcde3', .16);
+      this.coolRimLight.position.set(-5, 3, -6);
+      this.scene.add(this.coolRimLight);
+      this.applyMoodLighting();
 
       this.camera = new THREE.OrthographicCamera(-4.65, 4.65, 4.65, -4.65, 0.1, 90);
       this.camera.position.set(0, 4.65, 9.0);
@@ -221,17 +319,36 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
 
       this.resizeObserver = new ResizeObserver(() => this.resizeRenderer());
       this.resizeObserver.observe(this.stageRef.nativeElement);
-      this.house = createUnifiedHouse(this.lampOn);
-      this.houseInstanceId.set(this.house.root.uuid);
-      this.currentRoomId = this.room.id;
-      this.scene.add(this.house.root);
-      this.focusRoom(this.room.id, true, false);
+      const house = await createUnifiedHouse(this.lampOn, () => this.disposed, this.room.id);
+      if (this.disposed) {
+        house?.dispose();
+        return;
+      }
+      if (!house) {
+        this.fallBackToArtwork();
+        return;
+      }
+      let activeRoomId = this.room.id;
+      while (!house.zones.has(activeRoomId)) {
+        const ready = await house.ensureRoom(activeRoomId, this.lampOn, () => this.disposed);
+        if (!ready || this.disposed) {
+          house.dispose();
+          return;
+        }
+        activeRoomId = this.room.id;
+      }
+      this.house = house;
+      this.houseInstanceId.set(house.root.uuid);
+      this.currentRoomId = activeRoomId;
+      this.scene.add(house.root);
+      this.focusRoom(activeRoomId, true, false, true);
       this.renderStatus.set('ready');
       this.resizeRenderer();
       this.controls.update();
       this.renderScene();
       this.updateHotspotProjection();
       this.updateRotationValue();
+      this.scheduleShadowUpgrade();
     } catch {
       this.fallBackToArtwork();
     }
@@ -239,6 +356,14 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   ngOnDestroy(): void {
     this.disposed = true;
+    if (this.initializationTimer !== undefined) {
+      this.canvasRef.nativeElement.ownerDocument.defaultView?.clearTimeout(this.initializationTimer);
+      this.initializationTimer = undefined;
+    }
+    if (this.shadowUpgradeTimer !== undefined) {
+      this.canvasRef.nativeElement.ownerDocument.defaultView?.clearTimeout(this.shadowUpgradeTimer);
+      this.shadowUpgradeTimer = undefined;
+    }
     this.resizeObserver?.disconnect();
     this.controls?.removeEventListener('change', this.handleControlsChange);
     this.controls?.dispose();
@@ -246,6 +371,12 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.house?.dispose();
     this.house = undefined;
     this.renderer?.dispose();
+    this.environmentTexture?.dispose();
+    this.environmentTexture = undefined;
+    this.hemisphereLight = undefined;
+    this.keyLight = undefined;
+    this.windowBounceLight = undefined;
+    this.coolRimLight = undefined;
     this.canvasRef.nativeElement.removeEventListener('webglcontextlost', this.contextLostListener);
   }
 
@@ -310,12 +441,16 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.handleControlsChange();
   }
 
-  protected focusRoom(roomId: HouseRoomId = this.room.id, immediate = false, saveCurrent = true): void {
+  protected focusRoom(roomId: HouseRoomId = this.room.id, immediate = false, saveCurrent = true, deferShadows = false): void {
     if (!this.house || !this.controls || !this.camera) return;
     if (saveCurrent) this.saveCurrentPose();
     if (this.renderer) {
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.needsUpdate = true;
+      if (this.shadowUpgradeTimer !== undefined) {
+        this.canvasRef.nativeElement.ownerDocument.defaultView?.clearTimeout(this.shadowUpgradeTimer);
+        this.shadowUpgradeTimer = undefined;
+      }
+      this.renderer.shadowMap.enabled = !deferShadows;
+      if (!deferShadows) this.renderer.shadowMap.needsUpdate = true;
     }
     this.controls.minDistance = 6.2;
     this.controls.maxDistance = 15.5;
@@ -324,6 +459,7 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     const pose = this.focusPoses.get(roomId) ?? this.getRoomPose(roomId);
     this.viewMode.set('focus');
     this.house.setView('focus', roomId);
+    this.applyMoodLighting();
     this.animateToPose(pose.camera, pose.target, immediate || this.reducedMotion);
     this.updateHotspotProjection();
   }
@@ -331,28 +467,12 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   protected showOverview(): void {
     if (!this.house || !this.controls || !this.camera) return;
     this.saveCurrentPose();
-    if (this.renderer) this.renderer.shadowMap.enabled = false;
-    this.controls.minDistance = 6.2;
-    this.controls.maxDistance = 72;
-    this.camera.zoom = 0.46;
-    this.camera.updateProjectionMatrix();
-    this.viewMode.set('overview');
-    this.house.setView('overview', this.room.id);
-    this.overviewPose ??= { camera: new THREE.Vector3(15.5, 27, 18), target: new THREE.Vector3(0, 0.6, 0) };
-    this.animateToPose(this.overviewPose.camera, this.overviewPose.target, this.reducedMotion);
+    void this.enterOverviewWhenReady(this.house, this.room.id);
   }
 
   protected showExterior(): void {
     if (!this.house || !this.controls || !this.camera) return;
-    if (this.renderer) this.renderer.shadowMap.enabled = false;
-    this.viewMode.set('exterior');
-    this.controls.minDistance = 6.2;
-    this.controls.maxDistance = 50;
-    this.camera.zoom = 0.55;
-    this.camera.updateProjectionMatrix();
-    this.house.setView('exterior', this.room.id);
-    const pose = { camera: new THREE.Vector3(20, 18, 23), target: new THREE.Vector3(0, .7, 0) };
-    this.animateToPose(pose.camera, pose.target, this.reducedMotion);
+    void this.enterExteriorWhenReady(this.house, this.room.id);
   }
 
   protected resetView(): void {
@@ -369,11 +489,75 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     const pose = this.getRoomPose(this.room.id);
     this.viewMode.set('reference');
     this.house.setView('reference', this.room.id);
+    this.applyMoodLighting();
+    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
     this.animateToPose(pose.camera, pose.target, this.reducedMotion);
   }
 
   protected selectRoom(roomId: HouseRoomId): void {
     this.roomSelected.emit(roomId);
+  }
+
+  private async loadRoomAndFocus(roomId: HouseRoomId): Promise<void> {
+    const house = this.house;
+    if (!house) return;
+    try {
+      const ready = await house.ensureRoom(roomId, this.lampOn, () => this.disposed);
+      if (!ready || this.disposed || this.house !== house || this.room.id !== roomId) return;
+      this.renderStatus.set('ready');
+      this.focusRoom(roomId, false, false);
+    } catch {
+      this.fallBackToArtwork();
+    }
+  }
+
+  private async enterOverviewWhenReady(house: UnifiedHouseRuntime, roomId: HouseRoomId): Promise<void> {
+    if (house.zones.size < this.minimapNodes.length) {
+      this.renderStatus.set('starting');
+      try {
+        const ready = await house.ensureAllRooms(this.lampOn, () => this.disposed);
+        if (!ready || this.disposed || this.house !== house || this.room.id !== roomId) return;
+      } catch {
+        this.fallBackToArtwork();
+        return;
+      }
+      this.renderStatus.set('ready');
+    }
+    if (this.disposed || this.house !== house || this.room.id !== roomId || !this.controls || !this.camera) return;
+    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 72;
+    this.camera.zoom = 0.46;
+    this.camera.updateProjectionMatrix();
+    this.viewMode.set('overview');
+    house.setView('overview', roomId);
+    this.applyMoodLighting();
+    this.overviewPose ??= { camera: new THREE.Vector3(15.5, 27, 18), target: new THREE.Vector3(0, 0.6, 0) };
+    this.animateToPose(this.overviewPose.camera, this.overviewPose.target, this.reducedMotion);
+  }
+
+  private async enterExteriorWhenReady(house: UnifiedHouseRuntime, roomId: HouseRoomId): Promise<void> {
+    if (house.zones.size < this.minimapNodes.length) {
+      this.renderStatus.set('starting');
+      try {
+        const ready = await house.ensureAllRooms(this.lampOn, () => this.disposed);
+        if (!ready || this.disposed || this.house !== house || this.room.id !== roomId) return;
+      } catch {
+        this.fallBackToArtwork();
+        return;
+      }
+      this.renderStatus.set('ready');
+    }
+    if (this.disposed || this.house !== house || this.room.id !== roomId || !this.controls || !this.camera) return;
+    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    this.viewMode.set('exterior');
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 50;
+    this.camera.zoom = 0.55;
+    this.camera.updateProjectionMatrix();
+    house.setView('exterior', roomId);
+    this.applyMoodLighting();
+    this.animateToPose(new THREE.Vector3(20, 18, 23), new THREE.Vector3(0, .7, 0), this.reducedMotion);
   }
 
   protected animateArtwork(event: Event): void {
@@ -421,6 +605,18 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     }
   }
 
+  private scheduleShadowUpgrade(): void {
+    const windowRef = this.canvasRef.nativeElement.ownerDocument.defaultView;
+    if (!windowRef || !this.renderer) return;
+    this.shadowUpgradeTimer = windowRef.setTimeout(() => {
+      this.shadowUpgradeTimer = undefined;
+      if (this.disposed || !this.renderer || (this.viewMode() !== 'focus' && this.viewMode() !== 'reference')) return;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderScene();
+    }, 1200);
+  }
+
   private updateHotspotProjection(anchors?: ReadonlyMap<string, THREE.Vector3>): void {
     if (!this.camera || !this.house || !this.room) return;
     const activeAnchors = anchors ?? this.house.anchors;
@@ -449,6 +645,39 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.viewDegrees.set(((Math.round(angle) % 360) + 360) % 360);
   }
 
+  private applyMoodLighting(): void {
+    const presets = {
+      dawn: { sky: '#f5c8a7', ground: '#573b45', hemisphere: .9, key: '#ffd2a0', keyIntensity: 1.2, bounce: '#ffc186', bounceIntensity: .38, rim: '#c2b8d0', rimIntensity: .12 },
+      day: { sky: '#fff0df', ground: '#503b42', hemisphere: 1, key: '#fff0dc', keyIntensity: 1.5, bounce: '#ffd9b6', bounceIntensity: .34, rim: '#bdcde3', rimIntensity: .16 },
+      sunset: { sky: '#e9b09d', ground: '#49313f', hemisphere: .78, key: '#ffc18f', keyIntensity: 1.15, bounce: '#f49b77', bounceIntensity: .38, rim: '#b6a3c1', rimIntensity: .11 },
+      // Keep the night window cool while the room surfaces stay warmly lit like the reference.
+      night: { sky: '#f3d5c1', ground: '#684d4d', hemisphere: .9, key: '#ffd2ac', keyIntensity: .84, bounce: '#ffb77e', bounceIntensity: .42, rim: '#a9b8dd', rimIntensity: .2 }
+    } as const;
+    const referenceMoods: Readonly<Record<HouseRoomId, keyof typeof presets>> = {
+      entrance: 'sunset', living: 'sunset', kitchen: 'day', study: 'night', bedroom: 'night', balcony: 'night'
+    };
+    const selectedMood = this.viewMode() === 'reference' ? referenceMoods[this.room.id] : this.mood;
+    const mood = presets[selectedMood];
+    if (!mood) return;
+    if (this.hemisphereLight) {
+      this.hemisphereLight.color.set(mood.sky);
+      this.hemisphereLight.groundColor.set(mood.ground);
+      this.hemisphereLight.intensity = mood.hemisphere;
+    }
+    if (this.keyLight) {
+      this.keyLight.color.set(mood.key);
+      this.keyLight.intensity = mood.keyIntensity;
+    }
+    if (this.windowBounceLight) {
+      this.windowBounceLight.color.set(mood.bounce);
+      this.windowBounceLight.intensity = mood.bounceIntensity;
+    }
+    if (this.coolRimLight) {
+      this.coolRimLight.color.set(mood.rim);
+      this.coolRimLight.intensity = mood.rimIntensity;
+    }
+  }
+
   private fallBackToArtwork(): void {
     if (this.renderStatus() === 'fallback') return;
     this.renderStatus.set('fallback');
@@ -460,6 +689,9 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.house = undefined;
     this.renderer?.dispose();
     this.renderer = undefined;
+    this.environmentTexture?.dispose();
+    this.environmentTexture = undefined;
+    this.scene = undefined;
   }
 
   private roomsForHotspot(roomId: HouseRoomId): readonly HouseHotspot[] {

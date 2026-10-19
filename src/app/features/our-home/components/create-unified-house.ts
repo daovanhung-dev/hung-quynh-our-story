@@ -17,6 +17,9 @@ export interface UnifiedHouseRuntime {
   readonly portals: readonly HousePortalDefinition[];
   readonly wallOwners: ReadonlyMap<string, string>;
   readonly lights: HouseLightRegistry;
+  ensureStructure(shouldAbort?: () => boolean): Promise<boolean>;
+  ensureRoom(roomId: HouseRoomId, lampOn?: boolean, shouldAbort?: () => boolean): Promise<boolean>;
+  ensureAllRooms(lampOn?: boolean, shouldAbort?: () => boolean): Promise<boolean>;
   setView(mode: HouseViewMode, focusedRoom: HouseRoomId): void;
   setRoomLights(roomId: HouseRoomId, enabled: boolean): void;
   dispose(): void;
@@ -55,7 +58,7 @@ const roomWallColor: Readonly<Record<HouseRoomId, string>> = {
   balcony: '#847885'
 };
 
-function createCanvasTexture(paint: (context: CanvasRenderingContext2D, size: number) => void, size = 384): THREE.CanvasTexture {
+function createCanvasTexture(paint: (context: CanvasRenderingContext2D, size: number) => void, size = 512): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -92,7 +95,7 @@ function createPlasterMaterial(color: string): THREE.MeshStandardMaterial {
       context.stroke();
     }
   });
-  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .04, roughness: .96, side: THREE.DoubleSide });
+  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .014, roughness: .96, side: THREE.DoubleSide });
 }
 
 function createWoodMaterial(color: string, roughness: number, metalness = 0): THREE.MeshStandardMaterial {
@@ -117,7 +120,7 @@ function createWoodMaterial(color: string, roughness: number, metalness = 0): TH
       context.stroke();
     }
   });
-  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .06, roughness, metalness });
+  return new THREE.MeshPhysicalMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .018, roughness, metalness, clearcoat: .12, clearcoatRoughness: .46 });
 }
 
 function createFloorMaterial(color: string): THREE.MeshStandardMaterial {
@@ -149,7 +152,7 @@ function createFloorMaterial(color: string): THREE.MeshStandardMaterial {
       }
     }
   });
-  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .04, roughness: .88, metalness: .01 });
+  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .012, roughness: .88, metalness: .01 });
 }
 
 function createGlowPlane(name: string, position: readonly [number, number, number], width: number, height: number, color: string): THREE.Mesh {
@@ -173,7 +176,15 @@ function createGlowPlane(name: string, position: readonly [number, number, numbe
   return mesh;
 }
 
-export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
+async function yieldToBrowser(): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+export async function createUnifiedHouse(
+  lampOn = true,
+  shouldAbort: () => boolean = () => false,
+  initialRoomId: HouseRoomId = 'entrance'
+): Promise<UnifiedHouseRuntime | undefined> {
   const root = new THREE.Group();
   root.name = 'HUNG_QUYNH_CONNECTED_HOUSE';
   root.userData['worldModel'] = 'connected-house';
@@ -193,86 +204,152 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
   structure.add(foundation, floors, walls, portals, roof);
   root.add(structure);
 
-  buildFoundation(foundation);
-  buildFocusRoomBases(foundation);
-  buildFloors(floors);
-  const wallOwners = buildSharedWalls(walls, portals);
-  buildUnifiedRoof(roof);
-  buildBackGarden(structure);
-
-  for (const plate of foundation.children) {
-    if (plate instanceof THREE.Group && typeof plate.userData['focusRoomId'] === 'string') batchRoomMeshes(plate);
-  }
-  for (const floorZone of floors.children) if (floorZone instanceof THREE.Group) batchRoomMeshes(floorZone);
-  for (const wall of walls.children) {
-    if (wall instanceof THREE.Group) batchRoomMeshes(wall, (mesh) => mesh.name.startsWith('wall-cap:'));
-  }
-  for (const portal of portals.children) if (portal instanceof THREE.Group) batchRoomMeshes(portal);
-  for (const section of roof.children) if (section instanceof THREE.Group) batchRoomMeshes(section);
-  const backGarden = structure.getObjectByName('garden-behind-kitchen');
-  if (backGarden instanceof THREE.Group) batchRoomMeshes(backGarden);
-
   const zones = new Map<HouseRoomId, THREE.Group>();
   const objects = new Map<string, THREE.Object3D>();
   const interactionTargets = new Map<string, THREE.Object3D>();
   const anchors = new Map<string, THREE.Vector3>();
   const lightRegistry = new HouseLightRegistry();
+  const wallOwners = new Map<string, string>();
+  let structureBuilt = false;
+  applyShadowFlags(root);
+  let disposed = false;
+  let currentViewMode: HouseViewMode = 'focus';
+  let currentFocusedRoom: HouseRoomId = initialRoomId;
+  let runtime: UnifiedHouseRuntime | undefined;
+  let structurePending: Promise<boolean> | undefined;
+  const pendingRooms = new Map<HouseRoomId, Promise<boolean>>();
 
-  for (const portal of portals.children) {
-    const portalId = portal.userData['portalId'];
-    if (typeof portalId === 'string') interactionTargets.set(`portal:${portalId}`, portal);
-  }
+  const ensureStructure = async (externalAbort: () => boolean = shouldAbort): Promise<boolean> => {
+    if (disposed || externalAbort()) return false;
+    if (structureBuilt) return true;
+    if (structurePending) return structurePending;
+    const build = (async () => {
+      const checkpoint = async (): Promise<boolean> => {
+        await yieldToBrowser();
+        return disposed || externalAbort();
+      };
+      buildFoundation(foundation);
+      if (await checkpoint()) return false;
+      buildFocusRoomBases(foundation);
+      if (await checkpoint()) return false;
+      buildFloors(floors);
+      if (await checkpoint()) return false;
+      for (const [id, owner] of buildSharedWalls(walls, portals)) wallOwners.set(id, owner);
+      if (await checkpoint()) return false;
+      buildUnifiedRoof(roof);
+      buildBackGarden(structure);
+      if (await checkpoint()) return false;
+      for (const plate of foundation.children) {
+        if (plate instanceof THREE.Group && typeof plate.userData['focusRoomId'] === 'string') batchRoomMeshes(plate);
+      }
+      if (await checkpoint()) return false;
+      for (const floorZone of floors.children) if (floorZone instanceof THREE.Group) batchRoomMeshes(floorZone);
+      if (await checkpoint()) return false;
+      for (const wall of walls.children) {
+        if (wall instanceof THREE.Group) batchRoomMeshes(wall, (mesh) => mesh.name.startsWith('wall-cap:'));
+      }
+      if (await checkpoint()) return false;
+      for (const portal of portals.children) if (portal instanceof THREE.Group) {
+        const portalId = portal.userData['portalId'];
+        if (typeof portalId === 'string') interactionTargets.set(`portal:${portalId}`, portal);
+        batchRoomMeshes(portal);
+      }
+      if (await checkpoint()) return false;
+      for (const section of roof.children) if (section instanceof THREE.Group) batchRoomMeshes(section);
+      const backGarden = structure.getObjectByName('garden-behind-kitchen');
+      if (backGarden instanceof THREE.Group) batchRoomMeshes(backGarden);
+      applyShadowFlags(structure);
+      structureBuilt = true;
+      for (const zone of zones.values()) {
+        const localShell = zone.getObjectByName('room-focus-shell');
+        if (localShell) localShell.visible = false;
+      }
+      runtime?.setView(currentViewMode, currentFocusedRoom);
+      return true;
+    })();
+    structurePending = build;
+    const ready = await build;
+    if (structurePending === build) structurePending = undefined;
+    return ready;
+  };
 
-  for (const zone of HOUSE_ZONES) {
+  const buildZone = async (roomId: HouseRoomId, roomLampOn: boolean, cancel: () => boolean): Promise<boolean> => {
+    if (disposed || cancel()) return false;
+    const definition = HOUSE_ZONES.find((zone) => zone.id === roomId);
+    if (!definition) return false;
     const zoneGroup = new THREE.Group();
-    zoneGroup.name = `zone-${zone.id}`;
-    zoneGroup.userData['roomId'] = zone.id;
-    zoneGroup.position.set(...zone.center);
-    zones.set(zone.id, zoneGroup);
-    root.add(zoneGroup);
+    zoneGroup.name = `zone-${roomId}`;
+    zoneGroup.userData['roomId'] = roomId;
+    zoneGroup.position.set(...definition.center);
 
-    if (zone.id === 'entrance') {
+    if (roomId === 'entrance') {
+      if (!structureBuilt && !await ensureStructure(cancel)) return false;
       buildConnectedEntrance(zoneGroup, anchors, lightRegistry, objects, interactionTargets);
       batchRoomMeshes(zoneGroup);
       for (const [key, object] of interactionTargets) {
-        if (object.userData['roomId'] === zone.id) interactionTargets.delete(key);
+        if (object.userData['roomId'] === roomId) interactionTargets.delete(key);
       }
-      for (const key of objects.keys()) if (key.startsWith(`${zone.id}:`)) objects.delete(key);
-      collectObjects(zoneGroup, zone.id, objects, interactionTargets);
-      continue;
+      for (const key of objects.keys()) if (key.startsWith(`${roomId}:`)) objects.delete(key);
+      collectObjects(zoneGroup, roomId, objects, interactionTargets);
+    } else {
+      const room = createHouse3DRoom(roomId, roomLampOn, { includeShell: !structureBuilt });
+      room.group.name = `interior-${roomId}`;
+      room.group.userData['roomId'] = roomId;
+      zoneGroup.add(room.group);
+      room.group.updateMatrixWorld(true);
+      for (const [id, localAnchor] of room.anchors) {
+        const worldAnchor = localAnchor.clone();
+        room.group.localToWorld(worldAnchor);
+        anchors.set(id, worldAnchor);
+      }
+      collectObjects(room.group, roomId, objects, interactionTargets);
+      lightRegistry.registerRoom(roomId, zoneGroup);
     }
 
-    const room = createHouse3DRoom(zone.id, lampOn, { includeShell: false });
-    room.group.name = `interior-${zone.id}`;
-    room.group.userData['roomId'] = zone.id;
-    zoneGroup.add(room.group);
-    room.group.updateMatrixWorld(true);
-    for (const [id, localAnchor] of room.anchors) {
-      const worldAnchor = localAnchor.clone();
-      room.group.localToWorld(worldAnchor);
-      anchors.set(id, worldAnchor);
+    if (disposed || cancel()) {
+      disposeTree(zoneGroup);
+      return false;
     }
-    collectObjects(room.group, zone.id, objects, interactionTargets);
-    lightRegistry.registerRoom(zone.id, zoneGroup);
+    applyShadowFlags(zoneGroup);
+    zones.set(roomId, zoneGroup);
+    root.add(zoneGroup);
+    for (const [id, object] of interactionTargets) {
+      const targetRoomId = object.userData['roomId'] as HouseRoomId | undefined;
+      if (targetRoomId) object.userData['interactionId'] = `${targetRoomId}:${id}`;
+    }
+    runtime?.setView(currentViewMode, currentFocusedRoom);
+    return true;
+  };
+
+  const ensureRoom = async (roomId: HouseRoomId, roomLampOn = lampOn, externalAbort: () => boolean = shouldAbort): Promise<boolean> => {
+    if (disposed || externalAbort()) return false;
+    if (zones.has(roomId)) return true;
+    const pending = pendingRooms.get(roomId);
+    if (pending) return pending;
+    const build = (async () => {
+      await yieldToBrowser();
+      return buildZone(roomId, roomLampOn, externalAbort);
+    })();
+    pendingRooms.set(roomId, build);
+    const ready = await build;
+    if (pendingRooms.get(roomId) === build) pendingRooms.delete(roomId);
+    return ready;
+  };
+
+  const ensureAllRooms = async (roomLampOn = lampOn, externalAbort: () => boolean = shouldAbort): Promise<boolean> => {
+    for (const zone of HOUSE_ZONES) {
+      if (!await ensureRoom(zone.id, roomLampOn, externalAbort)) return false;
+    }
+    return true;
+  };
+
+  if (!await ensureRoom(initialRoomId)) {
+    disposeTree(root);
+    return undefined;
   }
 
-  // Room anchors are unique today, but explicit room prefixes keep future additions collision-safe.
-  for (const [id, object] of interactionTargets) {
-    const roomId = object.userData['roomId'] as HouseRoomId | undefined;
-    if (roomId) object.userData['interactionId'] = `${roomId}:${id}`;
-  }
-
-  root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
-    if (object.userData['shadowLayer']) return;
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    const opaque = materials.every((material) => !material.transparent);
-    object.castShadow = opaque && !object.name.startsWith('floorboard-seam-');
-    object.receiveShadow = opaque;
-  });
-
-  let disposed = false;
-  const runtime: UnifiedHouseRuntime = {
+  let disposedRuntime = false;
+  const runtimeShell = {
     root,
     structure,
     roof,
@@ -283,9 +360,18 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
     portals: HOUSE_PORTALS,
     wallOwners,
     lights: lightRegistry,
-    setView(mode, focusedRoom) {
+    ensureStructure,
+    ensureRoom,
+    ensureAllRooms,
+    setView(mode: HouseViewMode, focusedRoom: HouseRoomId) {
+      currentViewMode = mode;
+      currentFocusedRoom = focusedRoom;
       const entryRoofOnly = (mode === 'focus' || mode === 'reference') && focusedRoom === 'entrance';
       roof.visible = mode === 'exterior' || entryRoofOnly;
+      for (const zone of zones.values()) {
+        const localShell = zone.getObjectByName('room-focus-shell');
+        if (localShell) localShell.visible = !structureBuilt && (mode === 'focus' || mode === 'reference') && zone.userData['roomId'] === focusedRoom;
+      }
       for (const section of roof.children) {
         section.visible = mode === 'exterior'
           || (entryRoofOnly && section.name === 'roof-entry-gable');
@@ -346,11 +432,12 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
         group.visible = mode !== 'focus' && mode !== 'reference' || id === focusedRoom;
       }
     },
-    setRoomLights(roomId, enabled) {
+    setRoomLights(roomId: HouseRoomId, enabled: boolean) {
       lightRegistry.setRoomEnabled(roomId, enabled);
     },
     dispose() {
-      if (disposed) return;
+      if (disposedRuntime) return;
+      disposedRuntime = true;
       disposed = true;
       disposeTree(root);
       root.clear();
@@ -359,10 +446,11 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
       interactionTargets.clear();
       anchors.clear();
     }
-  };
-
-  runtime.setView('focus', 'entrance');
+  } satisfies UnifiedHouseRuntime;
+  runtime = runtimeShell;
+  runtime.setView('focus', initialRoomId);
   return runtime;
+
 }
 
 export class HouseLightRegistry {
@@ -1401,6 +1489,16 @@ function collectObjects(group: THREE.Group, roomId: HouseRoomId, objects: Map<st
 
 function uniqueSorted(values: readonly number[]): number[] {
   return [...new Set(values.map((value) => Math.round(value * 1000) / 1000))].sort((left, right) => left - right);
+}
+
+function applyShadowFlags(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object.userData['shadowLayer']) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    const opaque = materials.every((material) => !material.transparent);
+    object.castShadow = opaque && !object.name.startsWith('floorboard-seam-');
+    object.receiveShadow = opaque;
+  });
 }
 
 function disposeTree(root: THREE.Object3D): void {

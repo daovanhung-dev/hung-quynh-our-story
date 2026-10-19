@@ -86,6 +86,8 @@ declare module 'three' {
 
   export class Scene extends Object3D {
     background: Color | null;
+    environment: Texture | null;
+    environmentIntensity: number;
     fog?: Fog;
     clear(): void;
   }
@@ -151,6 +153,18 @@ declare module 'three' {
     constructor(radiusTop: number, radiusBottom: number, height: number, radialSegments?: number);
   }
 
+  export class LatheGeometry extends BufferGeometry {
+    constructor(points: Vector2[], segments?: number, phiStart?: number, phiLength?: number);
+  }
+
+  export class CatmullRomCurve3 {
+    constructor(points?: Vector3[], closed?: boolean, curveType?: string, tension?: number);
+  }
+
+  export class TubeGeometry extends BufferGeometry {
+    constructor(path: CatmullRomCurve3, tubularSegments?: number, radius?: number, radialSegments?: number, closed?: boolean);
+  }
+
   export class ConeGeometry extends BufferGeometry {
     constructor(radius: number, height: number, radialSegments?: number, heightSegments?: number, openEnded?: boolean);
   }
@@ -175,6 +189,9 @@ declare module 'three' {
 
   export class Texture {
     colorSpace: string;
+    mapping: number;
+    generateMipmaps: boolean;
+    minFilter: number;
     wrapS: number;
     wrapT: number;
     repeat: Vector2;
@@ -187,6 +204,7 @@ declare module 'three' {
 
   export class Material {
     map: Texture | null;
+    side: number;
     transparent: boolean;
     dispose(): void;
   }
@@ -196,6 +214,8 @@ declare module 'three' {
     color: Color;
     emissive: Color;
     emissiveIntensity: number;
+    bumpMap: Texture | null;
+    bumpScale: number;
     needsUpdate: boolean;
     clone(): MeshStandardMaterial;
   }
@@ -262,11 +282,14 @@ declare module 'three' {
 
   export class HemisphereLight extends Object3D {
     constructor(skyColor: string, groundColor: string, intensity: number);
+    color: Color;
+    groundColor: Color;
     intensity: number;
   }
 
   export class DirectionalLight extends Object3D {
     constructor(color?: string | number, intensity?: number);
+    color: Color;
     intensity: number;
     shadow: {
       mapSize: Vector2;
@@ -340,6 +363,8 @@ declare module 'three' {
   export const VSMShadowMap: number;
   export const DoubleSide: number;
   export const RepeatWrapping: number;
+  export const EquirectangularReflectionMapping: number;
+  export const LinearMipmapLinearFilter: number;
 }
 
 declare module 'three/addons/controls/PointerLockControls.js' {

@@ -34,28 +34,13 @@ const browser = await chromium.launch({ headless: true });
 try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 1400 }, deviceScaleFactor: 1 });
   await desktop.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await desktop.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
-  await desktop.waitForFunction(() => {
-    const component = window.ng?.getComponent(document.querySelector('app-house-scene'));
-    let rugTextureLoaded = false;
-    let duvetTextureLoaded = false;
-    component?.house?.root?.traverse((object) => {
-      if (!object.isMesh || (!object.name.includes('woven patterned rug') && !object.name.includes('soft rose duvet'))) return;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) {
-        const image = material.map?.image;
-        if (!image?.complete || image.naturalWidth < 1) continue;
-        if (image.src.includes('rose-floral-rug.webp')) rugTextureLoaded = true;
-        if (image.src.includes('rose-quilted-duvet.webp')) duvetTextureLoaded = true;
-      }
-    });
-    return rugTextureLoaded && duvetTextureLoaded;
-  }, undefined, { timeout: 15_000 });
+  await desktop.getByRole('heading', { name: /Ngôi nhà nhỏ/i }).waitFor({ state: 'visible', timeout: 15_000 });
   const skipWelcome = desktop.getByRole('button', { name: 'Bỏ qua lời chào' });
   if (await skipWelcome.isVisible().catch(() => false)) {
     await skipWelcome.click();
     await desktop.locator('.welcome-card').waitFor({ state: 'hidden' });
   }
+  await desktop.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
 
   const sizeStyle = await desktop.addStyleTag({ content: `
     .our-home-page { width: 1380px !important; max-width: none !important; }
@@ -72,9 +57,28 @@ try {
   const pairImages = [];
   for (const room of rooms) {
     await desktop.locator(`[data-room-nav="${room.id}"]`).click();
-    await desktop.waitForTimeout(720);
+    await desktop.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
     await desktop.evaluate(() => document.querySelector('.view-button[aria-label="Đưa phòng về góc ảnh gốc"]')?.click());
     await desktop.waitForTimeout(720);
+    if (room.id === 'living' || room.id === 'bedroom') {
+      await desktop.waitForFunction((roomId) => {
+        const component = window.ng?.getComponent(document.querySelector('app-house-scene'));
+        let textureLoaded = false;
+        component?.house?.root?.traverse((object) => {
+          if (!object.isMesh) return;
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) {
+            const colorImage = material.map?.image;
+            const heightImage = material.bumpMap?.image;
+            if (roomId === 'living' && object.name.includes('woven patterned rug') && colorImage?.complete && colorImage.naturalWidth > 0 && colorImage.src.includes('rose-floral-rug.webp')) textureLoaded = true;
+            if (roomId === 'bedroom' && object.name.includes('soft rose duvet')
+              && colorImage?.complete && colorImage.naturalWidth > 0 && colorImage.src.includes('rose-quilted-duvet.webp')
+              && heightImage?.complete && heightImage.naturalWidth > 0 && heightImage.src.includes('rose-quilted-duvet-height.webp')) textureLoaded = true;
+          }
+        });
+        return textureLoaded;
+      }, room.id, { timeout: 15_000 });
+    }
     const renderPath = join(renderDirectory, `our-home-final-${room.id}.png`);
     await desktop.locator('.scene-stage').screenshot({ path: renderPath, animations: 'disabled', scale: 'css' });
 
@@ -205,13 +209,15 @@ try {
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   await mobile.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await mobile.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
+  await mobile.getByRole('heading', { name: /Ngôi nhà nhỏ/i }).waitFor({ state: 'visible', timeout: 15_000 });
   const mobileSkip = mobile.getByRole('button', { name: 'Bỏ qua lời chào' });
   if (await mobileSkip.isVisible().catch(() => false)) {
     await mobileSkip.click();
     await mobile.locator('.welcome-card').waitFor({ state: 'hidden' });
   }
+  await mobile.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
   await mobile.locator('[data-room-nav="living"]').click();
+  await mobile.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
   await mobile.waitForTimeout(750);
   await mobile.locator('.scene-stage').screenshot({ path: join(mobileDirectory, 'mobile-390x844-living.png'), animations: 'disabled' });
   await mobile.setViewportSize({ width: 320, height: 780 });
