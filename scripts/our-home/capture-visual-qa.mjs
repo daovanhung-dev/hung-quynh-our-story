@@ -35,6 +35,22 @@ try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 1400 }, deviceScaleFactor: 1 });
   await desktop.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await desktop.locator('.scene-stage[data-render-status="ready"]').waitFor({ timeout: 30_000 });
+  await desktop.waitForFunction(() => {
+    const component = window.ng?.getComponent(document.querySelector('app-house-scene'));
+    let rugTextureLoaded = false;
+    let duvetTextureLoaded = false;
+    component?.house?.root?.traverse((object) => {
+      if (!object.isMesh || (!object.name.includes('woven patterned rug') && !object.name.includes('soft rose duvet'))) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        const image = material.map?.image;
+        if (!image?.complete || image.naturalWidth < 1) continue;
+        if (image.src.includes('rose-floral-rug.webp')) rugTextureLoaded = true;
+        if (image.src.includes('rose-quilted-duvet.webp')) duvetTextureLoaded = true;
+      }
+    });
+    return rugTextureLoaded && duvetTextureLoaded;
+  }, undefined, { timeout: 15_000 });
   const skipWelcome = desktop.getByRole('button', { name: 'Bỏ qua lời chào' });
   if (await skipWelcome.isVisible().catch(() => false)) {
     await skipWelcome.click();

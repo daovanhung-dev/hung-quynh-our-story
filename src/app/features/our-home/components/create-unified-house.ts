@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HOUSE_PORTALS, HOUSE_WALLS, HOUSE_WINDOW_OPENINGS, HOUSE_WALL_HEIGHT, HOUSE_WALL_THICKNESS, HOUSE_ZONES, shouldShowPortalInHouseView, type HousePortalDefinition, type HouseWallDefinition } from '../content/house-layout.content';
 import { HOUSE_MAIN_FIXTURES, type HouseMainFixtureId } from '../content/house-lights.content';
 import type { HouseRoomId } from '../models/our-home.model';
-import { batchRoomMeshes, createHouse3DRoom } from './house-3d-room';
+import { batchRoomMeshes, createHouse3DRoom, isSharedHouseTexture } from './house-3d-room';
 
 export type HouseViewMode = 'focus' | 'reference' | 'overview' | 'exterior';
 
@@ -911,7 +911,14 @@ function buildConnectedEntrance(
   const wood = createWoodMaterial(colors.deepWood, .78);
   const lightWood = createWoodMaterial(colors.lightWood, .8);
   const plaster = createPlasterMaterial('#ead0b7');
-  const glass = new THREE.MeshStandardMaterial({ color: '#a4c7c6', emissive: '#7c6247', emissiveIntensity: .2, roughness: .36, side: THREE.DoubleSide });
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: '#d5e0d1',
+    roughness: .24,
+    metalness: .03,
+    transparent: true,
+    opacity: .48,
+    side: THREE.DoubleSide
+  });
 
   // Decorative facade trims sit on the one shared exterior wall; the wall itself owns its openings.
   for (const x of [-2.28, 2.28]) {
@@ -1030,46 +1037,51 @@ function addFrontDoor(parent: THREE.Group, wood: THREE.Material, trim: THREE.Mat
   const hinge = new THREE.Group();
   hinge.name = 'door-hinge:entrance-living';
   hinge.userData['hotspotId'] = 'door';
-  hinge.position.set(-.65, .04, 5.15);
-  const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.5, .1), wood);
+  hinge.position.set(-.61, .04, 5.15);
+  const leaf = new THREE.Group();
   leaf.name = 'door-leaf:entrance-living';
   leaf.userData['hotspotId'] = 'door';
-  leaf.position.set(.61, 1.25, 0);
-  leaf.rotation.y = -.72;
+  leaf.position.x = .61;
   hinge.add(leaf);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.5, .1), wood);
+  slab.name = 'stained-oak-door-slab';
+  slab.userData['hotspotId'] = 'door';
+  slab.position.y = 1.25;
+  leaf.add(slab);
   for (let plank = 0; plank < 6; plank += 1) {
     const grain = new THREE.Mesh(new THREE.BoxGeometry(.012, 1.55, .012), new THREE.MeshStandardMaterial({ color: plank % 2 ? '#805547' : '#a37159', roughness: .82 }));
     grain.name = `front-door-vertical-grain-${plank}`;
-    grain.position.set(.18 + plank * .17, .91, .057);
-    hinge.add(grain);
+    grain.position.set(-.43 + plank * .172, 1.0, .057);
+    leaf.add(grain);
   }
   const windowGlass = new THREE.MeshStandardMaterial({ color: '#a9c5bf', emissive: '#d79e67', emissiveIntensity: .16, roughness: .36 });
-  for (const x of [.43, .79]) for (const y of [1.98, 2.28]) {
+  for (const x of [-.18, .18]) for (const y of [1.94, 2.24]) {
     const pane = new THREE.Mesh(new THREE.BoxGeometry(.29, .25, .025), windowGlass);
     pane.name = `front-door-upper-glass:${x}:${y}`;
     pane.position.set(x, y, .072);
-    hinge.add(pane);
+    leaf.add(pane);
   }
-  for (const x of [.24, .98]) {
+  for (const x of [-.37, .37]) {
     const stile = new THREE.Mesh(new THREE.BoxGeometry(.045, .64, .035), trim);
     stile.name = `front-door-upper-glass-stile:${x}`;
-    stile.position.set(x, 2.13, .075);
-    hinge.add(stile);
+    stile.position.set(x, 2.09, .075);
+    leaf.add(stile);
   }
-  for (const y of [1.82, 2.13, 2.44]) {
+  for (const y of [1.79, 2.09, 2.39]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(.78, .045, .035), trim);
     rail.name = `front-door-upper-glass-rail:${y}`;
-    rail.position.set(.61, y, .075);
-    hinge.add(rail);
+    rail.position.set(0, y, .075);
+    leaf.add(rail);
   }
   for (const y of [.72, 1.78]) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(.82, .05, .04), new THREE.MeshStandardMaterial({ color: '#a5775e', roughness: .82 }));
-    panel.position.set(.61, y, .07);
-    hinge.add(panel);
+    panel.position.set(0, y, .07);
+    leaf.add(panel);
   }
   const knob = new THREE.Mesh(new THREE.SphereGeometry(.065, 10, 8), new THREE.MeshStandardMaterial({ color: colors.brass, metalness: .5, roughness: .36 }));
-  knob.position.set(1.06, 1.3, .08);
-  hinge.add(knob);
+  knob.name = 'front-door-brass-knob';
+  knob.position.set(.46, 1.3, .08);
+  leaf.add(knob);
   portal.add(hinge);
   const arch = new THREE.Mesh(new THREE.TorusGeometry(.66, .075, 8, 24, Math.PI), trim);
   arch.name = 'arched-front-door-wood-frame';
@@ -1177,49 +1189,68 @@ function buildPorchGarden(parent: THREE.Group): void {
       parent.add(mesh);
     }
   }
-  const leafGeometry = new THREE.IcosahedronGeometry(.14, 1);
-  const leafMaterial = new THREE.MeshStandardMaterial({ color: '#758b63', roughness: .96 });
+  const leafGeometry = new THREE.SphereGeometry(.14, 10, 8);
+  const leafMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .96 });
   const flowerGeometry = new THREE.SphereGeometry(.065, 8, 6);
-  const flowerMaterial = new THREE.MeshStandardMaterial({ color: '#e49caa', roughness: .84 });
-  const gardenLeaves = new THREE.InstancedMesh(leafGeometry, leafMaterial, 54);
+  const flowerMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .84 });
+  const planterLeafMaterial = new THREE.MeshStandardMaterial({ color: '#758b63', roughness: .94 });
+  const planterFlowerMaterial = new THREE.MeshStandardMaterial({ color: '#e49caa', roughness: .84 });
+  const gardenLeaves = new THREE.InstancedMesh(leafGeometry, leafMaterial, 90);
   gardenLeaves.name = 'front-garden-flowering-shrubs-leaves';
-  const gardenBlooms = new THREE.InstancedMesh(flowerGeometry, flowerMaterial, 30);
+  const gardenBlooms = new THREE.InstancedMesh(flowerGeometry, flowerMaterial, 240);
   gardenBlooms.name = 'front-garden-flowering-shrubs-blooms';
+  const gardenFlowerCenters = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(.034, 8, 6),
+    new THREE.MeshStandardMaterial({ color: '#d9ae60', roughness: .78 }),
+    48
+  );
+  gardenFlowerCenters.name = 'front-garden-flower-centers';
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   const leafScale = new THREE.Vector3(.8, 1.25, .72);
-  const flowerScale = new THREE.Vector3(1, .86, .8);
   let leafIndex = 0;
   let flowerIndex = 0;
+  let gardenPetalIndex = 0;
   for (const side of [-1, 1]) {
     for (let cluster = 0; cluster < 3; cluster += 1) {
       const x = side * (2.03 + (cluster % 2) * .14);
       const z = 7.43 + cluster * .55;
-      for (let leaf = 0; leaf < 9; leaf += 1) {
-        const angle = leaf * Math.PI * 2 / 9;
+      for (let leaf = 0; leaf < 15; leaf += 1) {
+        const angle = leaf * Math.PI * 2 / 15;
+        const leafLength = .82 + (leaf % 4) * .12;
         matrix.compose(
-          new THREE.Vector3(x + Math.cos(angle) * .18, .11 + (leaf % 3) * .09, z + Math.sin(angle) * .18),
-          quaternion.setFromEuler(new THREE.Euler(Math.sin(angle) * .4, angle, Math.cos(angle) * .34)),
-          leafScale
+          new THREE.Vector3(x + Math.cos(angle) * (.17 + (leaf % 3) * .04), .11 + (leaf % 5) * .075, z + Math.sin(angle) * (.17 + (leaf % 3) * .04)),
+          quaternion.setFromEuler(new THREE.Euler(Math.sin(angle) * .48, angle, Math.cos(angle) * .42)),
+          leafScale.clone().multiplyScalar(leafLength)
         );
         gardenLeaves.setMatrixAt(leafIndex++, matrix);
+        gardenLeaves.setColorAt(leafIndex - 1, new THREE.Color(['#637d59', '#7e9668', '#91a477'][leaf % 3]));
       }
-      for (let flower = 0; flower < 5; flower += 1) {
-        const angle = flower * Math.PI * 2 / 5;
-        matrix.compose(
-          new THREE.Vector3(x + Math.cos(angle) * .21, .31 + (flower % 2) * .06, z + Math.sin(angle) * .19),
-          quaternion,
-          flowerScale
-        );
-        gardenBlooms.setMatrixAt(flowerIndex, matrix);
-        gardenBlooms.setColorAt(flowerIndex++, new THREE.Color(flower % 2 ? '#e49caa' : '#f0d19a'));
+      for (let flower = 0; flower < 8; flower += 1) {
+        const angle = flower * Math.PI * 2 / 8;
+        const bloomCenter = new THREE.Vector3(x + Math.cos(angle) * .22, .31 + (flower % 3) * .055, z + Math.sin(angle) * .2);
+        const petalColor = new THREE.Color(['#d98798', '#edc67e', '#f0d7c2', '#a9809f'][flower % 4]);
+        for (let petal = 0; petal < 5; petal += 1) {
+          const petalAngle = petal * Math.PI * 2 / 5;
+          matrix.compose(
+            new THREE.Vector3(bloomCenter.x + Math.cos(petalAngle) * .05, bloomCenter.y + Math.sin(petalAngle) * .05, bloomCenter.z + .012),
+            quaternion.setFromEuler(new THREE.Euler(Math.sin(petalAngle) * .2, angle + petalAngle, Math.cos(petalAngle) * .18)),
+            new THREE.Vector3(.62, .5, .58).multiplyScalar(.82 + (flower % 3) * .15)
+          );
+          gardenBlooms.setMatrixAt(gardenPetalIndex, matrix);
+          gardenBlooms.setColorAt(gardenPetalIndex++, petalColor);
+        }
+        matrix.compose(bloomCenter, quaternion, new THREE.Vector3(.82, .82, .82));
+        gardenFlowerCenters.setMatrixAt(flowerIndex++, matrix);
       }
     }
   }
   gardenLeaves.instanceMatrix.needsUpdate = true;
   gardenBlooms.instanceMatrix.needsUpdate = true;
   if (gardenBlooms.instanceColor) gardenBlooms.instanceColor.needsUpdate = true;
-  parent.add(gardenLeaves, gardenBlooms);
+  gardenFlowerCenters.instanceMatrix.needsUpdate = true;
+  parent.add(gardenLeaves, gardenBlooms, gardenFlowerCenters);
+  addEntranceRoofIvy(parent, flowerGeometry);
   for (const side of [-1, 1]) {
     const planter = new THREE.Mesh(new THREE.CylinderGeometry(.28, .22, .48, 12), new THREE.MeshStandardMaterial({ color: '#bb755e', roughness: .9 }));
     planter.name = `front-flower-planter-${side}`;
@@ -1227,19 +1258,129 @@ function buildPorchGarden(parent: THREE.Group): void {
     parent.add(planter);
     for (let leaf = 0; leaf < 5; leaf += 1) {
       const angle = leaf * Math.PI * 2 / 7;
-      const blade = new THREE.Mesh(leafGeometry, leafMaterial);
+      const blade = new THREE.Mesh(leafGeometry, planterLeafMaterial);
       blade.name = `front-planter-leaf:${side}:${leaf}`;
       blade.position.set(side * 2.34 + Math.cos(angle) * .18, .58 + (leaf % 2) * .08, 5.95 + Math.sin(angle) * .16);
       blade.scale.set(.6, 1.55, .52);
       parent.add(blade);
     }
     for (let flower = 0; flower < 3; flower += 1) {
-      const blossom = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), flowerMaterial);
+      const blossom = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), planterFlowerMaterial);
       blossom.name = `front-planter-blossom:${side}:${flower}`;
       blossom.position.set(side * 2.34 + (flower - 1) * .13, .82 + (flower % 2) * .08, 5.95 + (flower % 2) * .12);
       parent.add(blossom);
     }
   }
+}
+
+function createPointedIvyLeafGeometry(): THREE.BufferGeometry {
+  const rows = 10;
+  const columns = 4;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const along = row / rows;
+    const width = Math.sin(along * Math.PI) * .13;
+    for (let column = 0; column <= columns; column += 1) {
+      const across = column / columns * 2 - 1;
+      const ridge = (1 - across * across) * Math.sin(along * Math.PI) * .028;
+      positions.push(across * width, along * .34, ridge);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const a = row * (columns + 1) + column;
+      const b = a + 1;
+      const c = a + columns + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addEntranceRoofIvy(parent: THREE.Group, flowerGeometry: THREE.BufferGeometry): void {
+  const leafGeometry = createPointedIvyLeafGeometry();
+  const leaves = new THREE.InstancedMesh(
+    leafGeometry,
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .94, side: THREE.DoubleSide }),
+    78
+  );
+  leaves.name = 'entry-roof-trailing-ivy-leaves';
+  const blossoms = new THREE.InstancedMesh(
+    flowerGeometry,
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .86 }),
+    90
+  );
+  blossoms.name = 'entry-roof-trailing-ivy-blossoms';
+  const flowerCenters = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(.034, 8, 6),
+    new THREE.MeshStandardMaterial({ color: '#d9ae60', roughness: .78 }),
+    18
+  );
+  flowerCenters.name = 'entry-roof-ivy-flower-centers';
+  const matrix = new THREE.Matrix4();
+  const rotation = new THREE.Quaternion();
+  const leafScale = new THREE.Vector3(.64, 1.15, .42);
+  let index = 0;
+
+  for (let leaf = 0; leaf < 60; leaf += 1) {
+    const along = leaf / 59;
+    const x = -2.45 + along * 2.05 + Math.sin(leaf * 2.7) * .08;
+    const y = 3.3 + (x + 2.55) * .59 + Math.cos(leaf * 1.9) * .08;
+    const z = 5.255 + (leaf % 3) * .024;
+    const roll = (leaf % 2 ? 1 : -1) * (.45 + (leaf % 4) * .12);
+    matrix.compose(
+      new THREE.Vector3(x, y, z),
+      rotation.setFromEuler(new THREE.Euler((leaf % 3 - 1) * .32, (leaf % 5) * .24, roll)),
+      leafScale.clone().multiplyScalar(.82 + (leaf % 4) * .12)
+    );
+    leaves.setMatrixAt(index, matrix);
+    leaves.setColorAt(index++, new THREE.Color(['#4f7454', '#6f8d60', '#88a06e', '#9aab78'][leaf % 4]));
+  }
+
+  for (let leaf = 0; leaf < 18; leaf += 1) {
+    const t = leaf / 17;
+    const y = 3.27 - t * 1.08;
+    const x = -2.31 + Math.sin(t * Math.PI * 1.4) * .12;
+    matrix.compose(
+      new THREE.Vector3(x + (leaf % 2 ? .09 : -.08), y, 5.265),
+      rotation.setFromEuler(new THREE.Euler(.18, leaf * .53, leaf % 2 ? .62 : -.58)),
+      leafScale.clone().multiplyScalar(.78 + (leaf % 3) * .14)
+    );
+    leaves.setMatrixAt(index, matrix);
+    leaves.setColorAt(index++, new THREE.Color(leaf % 2 ? '#64865d' : '#829b6b'));
+  }
+  leaves.instanceMatrix.needsUpdate = true;
+  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+
+  let petalIndex = 0;
+  for (let flower = 0; flower < 18; flower += 1) {
+    const along = flower / 17;
+    const x = -2.38 + along * 1.88;
+    const y = 3.35 + (x + 2.55) * .59 + Math.sin(flower * 3.3) * .09;
+    const petalColor = new THREE.Color(['#d98798', '#e7b474', '#f3dfbb', '#af7896'][flower % 4]);
+    for (let petal = 0; petal < 5; petal += 1) {
+      const angle = petal * Math.PI * 2 / 5;
+      matrix.compose(
+        new THREE.Vector3(x + Math.cos(angle) * .052, y + Math.sin(angle) * .052, 5.292 + petal * .001),
+        rotation.setFromEuler(new THREE.Euler(Math.sin(angle) * .22, flower * .7 + angle, Math.cos(angle) * .18)),
+        new THREE.Vector3(.7, .56, .64)
+      );
+      blossoms.setMatrixAt(petalIndex, matrix);
+      blossoms.setColorAt(petalIndex++, petalColor);
+    }
+    matrix.compose(new THREE.Vector3(x, y, 5.3), rotation.setFromEuler(new THREE.Euler(0, flower * .7, 0)), new THREE.Vector3(.8, .8, .8));
+    flowerCenters.setMatrixAt(flower, matrix);
+  }
+  blossoms.instanceMatrix.needsUpdate = true;
+  if (blossoms.instanceColor) blossoms.instanceColor.needsUpdate = true;
+  flowerCenters.instanceMatrix.needsUpdate = true;
+  parent.add(leaves, blossoms, flowerCenters);
 }
 
 function collectObjects(group: THREE.Group, roomId: HouseRoomId, objects: Map<string, THREE.Object3D>, interactions: Map<string, THREE.Object3D>): void {
@@ -1277,5 +1418,5 @@ function disposeTree(root: THREE.Object3D): void {
   });
   for (const geometry of geometries) geometry.dispose();
   for (const material of materials) material.dispose();
-  for (const texture of textures) texture.dispose();
+  for (const texture of textures) if (!isSharedHouseTexture(texture)) texture.dispose();
 }

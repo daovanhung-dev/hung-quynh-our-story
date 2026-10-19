@@ -173,7 +173,7 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: compactViewport ? 'low-power' : 'high-performance' });
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMappingExposure = 1.13;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.autoUpdate = false;
       this.renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -183,9 +183,9 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
 
       this.scene = new THREE.Scene();
       this.scene.background = null;
-      // Keep a soft fill, but leave enough contrast for warm practical lights to shape the room.
-      this.scene.add(new THREE.HemisphereLight('#ffe8d4', '#523744', 1.08));
-      const keyLight = new THREE.DirectionalLight('#fff0dc', 0.96);
+      // Warm fill lifts shadowed plaster and fabric while leaving the practical lamps readable.
+      this.scene.add(new THREE.HemisphereLight('#ffe8d4', '#523744', 1.16));
+      const keyLight = new THREE.DirectionalLight('#fff0dc', 1.02);
       keyLight.position.set(-1.6, 10, 4.3);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(512, 512);

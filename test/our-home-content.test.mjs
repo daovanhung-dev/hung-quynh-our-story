@@ -115,7 +115,7 @@ test('the four approved gallery photos are explicit existing couple memories', a
   for (const id of selection) assert.match(generated, new RegExp(`"id":\\s*"${id}"`), `${id} must exist in the generated catalog`);
 });
 
-test('all six rooms have low-poly 3D models plus optimized local WebP and script-free SVG fallbacks', async () => {
+test('all six rooms have detailed 3D models plus optimized local WebP and script-free SVG fallbacks', async () => {
   const rooms = ['entrance', 'living', 'kitchen', 'study', 'bedroom', 'balcony'];
   const directory = resolve(root, 'public/our-home/rooms');
   const expectedAssets = rooms.flatMap((room) => [`${room}.svg`, `${room}-isometric.webp`]).sort();
@@ -125,6 +125,13 @@ test('all six rooms have low-poly 3D models plus optimized local WebP and script
   assert.match(scene, /-isometric\.webp/);
   assert.match(scene, /rooms\/\$\{roomId\}\$\{extension\}/);
   assert.match(model, /new THREE\.BoxGeometry/);
+  assert.match(model, /createPaddedBoxGeometry/);
+  assert.match(model, /function leafPaint/);
+  assert.match(model, /rose-woven-upholstery\.webp/);
+  assert.match(model, /rose-floral-rug\.webp/);
+  assert.match(model, /rose-floral-rug-height\.webp/);
+  assert.match(model, /rose-quilted-duvet\.webp/);
+  assert.match(model, /rose-quilted-duvet-height\.webp/);
   assert.match(model, /new THREE\.CylinderGeometry/);
   assert.match(model, /anchors\.set\('moon'/);
   for (const room of rooms) assert.match(model, new RegExp(`case '${room}'`));
@@ -144,6 +151,33 @@ test('all six rooms have low-poly 3D models plus optimized local WebP and script
     assert.ok(webpMetadata.size < 200_000, `${room} WebP should stay below 200 KB; got ${webpMetadata.size}`);
   }
   assert.ok(totalRasterBytes < 800_000, `all six room scenes should stay below 800 KB; got ${totalRasterBytes}`);
+  const fabricTexture = resolve(root, 'public/our-home/textures/rose-woven-upholstery.webp');
+  const [fabricHeader, fabricMetadata] = await Promise.all([readFile(fabricTexture), stat(fabricTexture)]);
+  assert.equal(fabricHeader.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(fabricHeader.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(fabricMetadata.size < 80_000, `upholstery texture should stay below 80 KB; got ${fabricMetadata.size}`);
+  const rugTexturePaths = ['rose-floral-rug.webp', 'rose-floral-rug-height.webp'].map((name) => resolve(root, 'public/our-home/textures', name));
+  const rugTextures = await Promise.all(rugTexturePaths.map(async (texturePath) => ({
+    header: await readFile(texturePath),
+    metadata: await stat(texturePath)
+  })));
+  for (const [index, texture] of rugTextures.entries()) {
+    assert.equal(texture.header.toString('ascii', 0, 4), 'RIFF', `rug texture ${index + 1} must use the WebP container`);
+    assert.equal(texture.header.toString('ascii', 8, 12), 'WEBP', `rug texture ${index + 1} must be an actual WebP image`);
+    assert.ok(texture.metadata.size < 120_000, `rug texture ${index + 1} should stay below 120 KB; got ${texture.metadata.size}`);
+  }
+  assert.ok(rugTextures.reduce((sum, texture) => sum + texture.metadata.size, 0) < 200_000, 'the detailed rug diffuse and height maps should stay below 200 KB combined');
+  const duvetTexturePaths = ['rose-quilted-duvet.webp', 'rose-quilted-duvet-height.webp'].map((name) => resolve(root, 'public/our-home/textures', name));
+  const duvetTextures = await Promise.all(duvetTexturePaths.map(async (texturePath) => ({
+    header: await readFile(texturePath),
+    metadata: await stat(texturePath)
+  })));
+  for (const [index, texture] of duvetTextures.entries()) {
+    assert.equal(texture.header.toString('ascii', 0, 4), 'RIFF', `duvet texture ${index + 1} must use the WebP container`);
+    assert.equal(texture.header.toString('ascii', 8, 12), 'WEBP', `duvet texture ${index + 1} must be an actual WebP image`);
+    assert.ok(texture.metadata.size < 100_000, `duvet texture ${index + 1} should stay below 100 KB; got ${texture.metadata.size}`);
+  }
+  assert.ok(duvetTextures.reduce((sum, texture) => sum + texture.metadata.size, 0) < 140_000, 'the quilted duvet diffuse and height maps should stay below 140 KB combined');
 });
 
 test('uncollected stamp labels meet normal-text contrast on the paper surface', async () => {

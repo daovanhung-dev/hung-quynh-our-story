@@ -34,6 +34,18 @@ for (const room of houseRooms) {
     if (!(await exists(path.join(artifactRoot, relativePath)))) throw new Error(`Artifact thiếu artwork Our Home: dist/our-story/${relativePath}`);
   }
 }
+for (const texture of [
+  'rose-woven-upholstery.webp',
+  'rose-floral-rug.webp',
+  'rose-floral-rug-height.webp',
+  'rose-quilted-duvet.webp',
+  'rose-quilted-duvet-height.webp'
+]) {
+  const relativePath = path.join('our-home', 'textures', texture);
+  if (!(await exists(path.join(artifactRoot, relativePath)))) {
+    throw new Error(`Artifact thiếu vật liệu 3D Our Home: dist/our-story/${relativePath}`);
+  }
+}
 
 const indexHtml = await readFile(path.join(artifactRoot, 'index.html'), 'utf8');
 if (!indexHtml.includes(`<base href="${expectedBaseHref}">`)) throw new Error(`Artifact có base href sai, cần ${expectedBaseHref}`);

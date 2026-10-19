@@ -22,6 +22,31 @@ interface RoomMeshBatch {
   readonly sources: THREE.Mesh[];
 }
 
+const sharedHouseTextures = new WeakSet<THREE.Texture>();
+const sharedHouseTextureCache = new Map<string, THREE.Texture>();
+
+function getSharedHouseTexture(asset: string, colorMap = false): THREE.Texture {
+  let texture = sharedHouseTextureCache.get(asset);
+  if (texture) return texture;
+  const url = new URL(asset, document.baseURI).toString();
+  texture = new THREE.TextureLoader().load(url, () => undefined);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1, 1);
+  texture.colorSpace = colorMap ? THREE.SRGBColorSpace : '';
+  sharedHouseTextures.add(texture);
+  sharedHouseTextureCache.set(asset, texture);
+  return texture;
+}
+
+function getRoseWeaveBumpTexture(): THREE.Texture {
+  return getSharedHouseTexture('our-home/textures/rose-woven-upholstery.webp');
+}
+
+export function isSharedHouseTexture(texture: THREE.Texture): boolean {
+  return sharedHouseTextures.has(texture);
+}
+
 const palette = {
   plum: '#69404d', deepPlum: '#432c3b', rose: '#c9878a', paleRose: '#e8b9ae', peach: '#efc5ad',
   cream: '#f9ecd8', paper: '#fff6e7', wood: '#986951', lightWood: '#bf8d6d', darkWood: '#63463f',
@@ -72,7 +97,7 @@ class RoomBuilder {
       const fabricLike = key.startsWith('woven-fabric:') || key.startsWith('linen-shade:') || key.startsWith('rug-');
       material = fabricLike
         ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: texture, roughness, bumpMap: bumpScale > 0 ? texture : null, bumpScale, sheen: key.startsWith('rug-') ? .18 : .36, sheenRoughness: .9, sheenColor: '#f0d6cc', side: THREE.DoubleSide })
-        : new THREE.MeshStandardMaterial({ color: '#ffffff', map: texture, roughness, bumpMap: bumpScale > 0 ? texture : null, bumpScale });
+        : new THREE.MeshStandardMaterial({ color: '#ffffff', map: texture, roughness, bumpMap: bumpScale > 0 ? texture : null, bumpScale, side: key.startsWith('leaf-veins:') ? THREE.DoubleSide : undefined });
       this.materials.set(materialKey, material);
     }
     return material;
@@ -131,6 +156,17 @@ class RoomBuilder {
     return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
+  paddedBox(parent: THREE.Object3D, name: string, position: XYZ, size: Size3, color: string, hotspotId?: string): THREE.Mesh {
+    const geometry = createPaddedBoxGeometry(size);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .065);
+    if (isRoseUpholstery(name, color) && material instanceof THREE.MeshPhysicalMaterial) {
+      const cloth = material as THREE.MeshPhysicalMaterial & { bumpMap: THREE.Texture | null; bumpScale: number };
+      cloth.bumpMap = getRoseWeaveBumpTexture();
+      cloth.bumpScale = .024;
+    }
+    return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
+  }
+
   fabricCylinder(parent: THREE.Object3D, name: string, position: XYZ, radiusTop: number, radiusBottom: number, height: number, color: string, hotspotId?: string): THREE.Mesh {
     const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 28);
     const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
@@ -153,7 +189,19 @@ class RoomBuilder {
 
   drapedFabric(parent: THREE.Object3D, name: string, position: XYZ, size: readonly [number, number], top: number, color: string, hotspotId?: string): THREE.Mesh {
     const geometry = createDrapedFabricGeometry(size[0], size[1], top);
-    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
+    const material = name === 'soft rose duvet with loose edge drape'
+      ? new THREE.MeshPhysicalMaterial({
+        color: '#ffffff',
+        map: getSharedHouseTexture('our-home/textures/rose-quilted-duvet.webp', true),
+        bumpMap: getSharedHouseTexture('our-home/textures/rose-quilted-duvet-height.webp'),
+        bumpScale: .032,
+        roughness: .98,
+        sheen: .24,
+        sheenRoughness: .96,
+        sheenColor: '#f5d7d4',
+        side: THREE.DoubleSide
+      })
+      : this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
     return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
@@ -179,7 +227,7 @@ class RoomBuilder {
     const materialKey = `leaf:${color}`;
     let material = this.materials.get(materialKey);
     if (!material) {
-      material = new THREE.MeshStandardMaterial({ color, roughness: .78, side: THREE.DoubleSide });
+      material = this.textureMaterial(`leaf-veins:${color}`, (context, textureSize) => leafPaint(context, textureSize, color), .78, .014);
       this.materials.set(materialKey, material);
     }
     const leaf = new THREE.Mesh(geometry, material);
@@ -339,19 +387,49 @@ function rugPaint(colors: readonly string[], pattern: 'floral' | 'stripe' | 'dia
 function fabricPaint(context: CanvasRenderingContext2D, size: number, baseColor: string): void {
   context.fillStyle = baseColor;
   context.fillRect(0, 0, size, size);
-  for (let offset = 0; offset < size; offset += 5) {
-    context.strokeStyle = offset % 10 === 0 ? 'rgba(255,245,231,.13)' : 'rgba(84,53,62,.055)';
-    context.lineWidth = 1;
+  // Slightly larger, irregular yarn lines keep woven cloth legible at the diorama's camera distance.
+  for (let offset = 0; offset < size; offset += 8) {
+    context.strokeStyle = offset % 16 === 0 ? 'rgba(255,245,231,.16)' : 'rgba(84,53,62,.075)';
+    context.lineWidth = offset % 3 === 0 ? 1.5 : 1;
     context.beginPath(); context.moveTo(offset, 0); context.lineTo(offset, size); context.stroke();
-    context.strokeStyle = offset % 10 === 0 ? 'rgba(255,245,231,.09)' : 'rgba(84,53,62,.045)';
-    context.beginPath(); context.moveTo(0, offset); context.lineTo(size, offset); context.stroke();
+    context.strokeStyle = offset % 16 === 0 ? 'rgba(255,245,231,.12)' : 'rgba(84,53,62,.065)';
+    context.beginPath(); context.moveTo(0, offset + Math.sin(offset * .13) * 1.2); context.lineTo(size, offset - Math.sin(offset * .13) * 1.2); context.stroke();
   }
-  for (let index = 0; index < 150; index += 1) {
+  for (let index = 0; index < 420; index += 1) {
     const x = (index * 73) % size;
     const y = (index * 139) % size;
-    context.fillStyle = index % 2 ? 'rgba(255,255,255,.11)' : 'rgba(88,58,64,.08)';
-    context.fillRect(x, y, 2, 2);
+    context.fillStyle = index % 2 ? 'rgba(255,255,255,.15)' : 'rgba(88,58,64,.11)';
+    context.fillRect(x, y, 1 + index % 3, 1 + (index % 4 === 0 ? 1 : 0));
   }
+}
+
+function createPaddedBoxGeometry(size: Size3): THREE.BufferGeometry {
+  const [width, height, depth] = size;
+  const minSide = Math.min(...size);
+  const geometry = new RoundedBoxGeometry(width, height, depth, 10, Math.min(.2, minSide * .48));
+  const positions = geometry.attributes['position'].array as Float32Array;
+  const puff = Math.min(.095, height * .2);
+  for (let index = 0; index < positions.length; index += 3) {
+    const x = positions[index];
+    const y = positions[index + 1];
+    const z = positions[index + 2];
+    const xDistance = Math.min(1, Math.abs(x) / Math.max(.001, width * .5));
+    const zDistance = Math.min(1, Math.abs(z) / Math.max(.001, depth * .5));
+    const face = Math.max(0, 1 - Math.max(xDistance, zDistance));
+    const smoothFace = face * face * (3 - 2 * face);
+    const topWeight = Math.max(0, Math.min(1, (Math.abs(y) / Math.max(.001, height * .5) - .28) / .72));
+    positions[index + 1] = y + Math.sign(y || 1) * puff * smoothFace * topWeight;
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function isRoseUpholstery(name: string, color: string): boolean {
+  if (!/sofa|pillow|upholstered|mattress|duvet|throw/i.test(name) || !/^#[\da-f]{6}$/i.test(color)) return false;
+  const red = Number.parseInt(color.slice(1, 3), 16);
+  const green = Number.parseInt(color.slice(3, 5), 16);
+  const blue = Number.parseInt(color.slice(5, 7), 16);
+  return red >= 155 && red <= 225 && green < 185 && red > green * 1.18 && red > blue * 1.08;
 }
 
 function plasterPaint(context: CanvasRenderingContext2D, size: number, baseColor: string): void {
@@ -417,6 +495,51 @@ function woodPaint(context: CanvasRenderingContext2D, size: number, baseColor: s
   }
 }
 
+function shiftColor(color: string, amount: number): string {
+  const value = color.slice(1);
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(value.slice(offset, offset + 2), 16));
+  const shifted = channels.map((channel) => Math.round(amount >= 0 ? channel + (255 - channel) * amount : channel * (1 + amount)));
+  return `#${shifted.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function leafPaint(context: CanvasRenderingContext2D, size: number, color: string): void {
+  const gradient = context.createLinearGradient(0, 0, size, 0);
+  gradient.addColorStop(0, shiftColor(color, -.28));
+  gradient.addColorStop(.3, shiftColor(color, -.06));
+  gradient.addColorStop(.52, shiftColor(color, .22));
+  gradient.addColorStop(.76, shiftColor(color, .03));
+  gradient.addColorStop(1, shiftColor(color, -.24));
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+
+  context.strokeStyle = 'rgba(230,235,190,.58)';
+  context.lineWidth = Math.max(1.5, size * .008);
+  context.beginPath();
+  context.moveTo(size * .5, size * .02);
+  context.lineTo(size * .5, size * .98);
+  context.stroke();
+
+  for (let vein = 1; vein <= 8; vein += 1) {
+    const y = size * (vein / 9);
+    const reach = size * (.08 + (vein % 3) * .018);
+    context.strokeStyle = vein % 2 ? 'rgba(232,238,196,.36)' : 'rgba(47,80,55,.28)';
+    context.lineWidth = Math.max(1, size * .0045);
+    for (const side of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(size * .5, y);
+      context.lineTo(size * .5 + side * reach, y + size * .045);
+      context.stroke();
+    }
+  }
+
+  for (let fleck = 0; fleck < 52; fleck += 1) {
+    const x = (fleck * 83) % size;
+    const y = (fleck * 137) % size;
+    context.fillStyle = fleck % 2 ? 'rgba(239,234,183,.12)' : 'rgba(32,67,47,.1)';
+    context.fillRect(x, y, Math.max(1, size * .006), Math.max(1, size * .009));
+  }
+}
+
 function paintSoftLayer(context: CanvasRenderingContext2D, size: number, color: string, kind: 'shadow' | 'light'): void {
   const normalized = color.startsWith('#') ? color.slice(1) : color;
   const hex = normalized.length === 3 ? normalized.split('').map((channel) => channel + channel).join('') : normalized;
@@ -435,8 +558,8 @@ function paintSoftLayer(context: CanvasRenderingContext2D, size: number, color: 
 }
 
 function createDrapedFabricGeometry(width: number, depth: number, top: number): THREE.BufferGeometry {
-  const columns = 20;
-  const rows = 16;
+  const columns = 36;
+  const rows = 28;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -445,9 +568,10 @@ function createDrapedFabricGeometry(width: number, depth: number, top: number): 
     for (let column = 0; column <= columns; column += 1) {
       const u = column / columns;
       const edge = Math.max(0, 1 - Math.min(u, 1 - u, v, 1 - v) / 0.12);
-      const softWave = Math.sin(u * Math.PI * 6 + v * Math.PI * 2) * 0.025
-        + Math.sin(v * Math.PI * 5 - u * Math.PI * 3) * 0.018;
-      const sag = edge * edge * 0.17;
+      const softWave = Math.sin(u * Math.PI * 7 + v * Math.PI * 2) * 0.032
+        + Math.sin(v * Math.PI * 6 - u * Math.PI * 3) * 0.024
+        + Math.sin((u * .8 + v * 1.3) * Math.PI * 4) * 0.016;
+      const sag = edge * edge * 0.19;
       positions.push((u - 0.5) * width, top + softWave - sag, (v - 0.5) * depth);
       uvs.push(u, v);
     }
@@ -568,7 +692,20 @@ function addShell(b: RoomBuilder, floor = '#d9b7a1'): void {
 }
 
 function addRug(b: RoomBuilder, name: string, x: number, z: number, width: number, depth: number, colors: readonly string[], pattern: 'floral' | 'stripe' | 'diamond' = 'floral'): void {
-  const mat = b.textureMaterial(`rug-${colors.join('-')}-${pattern}`, rugPaint(colors, pattern), .96, .028);
+  const roseFloral = name === 'living room' || name === 'bedroom rose and cream';
+  const mat = roseFloral
+    ? new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      map: getSharedHouseTexture('our-home/textures/rose-floral-rug.webp', true),
+      bumpMap: getSharedHouseTexture('our-home/textures/rose-floral-rug-height.webp'),
+      bumpScale: .028,
+      roughness: .97,
+      sheen: .2,
+      sheenRoughness: .94,
+      sheenColor: '#f0d6cc',
+      side: THREE.DoubleSide
+    })
+    : b.textureMaterial(`rug-${colors.join('-')}-${pattern}`, rugPaint(colors, pattern), .96, .028);
   b.plane(b.group, `${name} woven patterned rug`, [x, .062, z], width, depth, mat, [-Math.PI / 2, 0, 0]);
   b.box(b.group, `${name} rug fringe front`, [x, .064, z + depth / 2 - .035], [width * .86, .014, .13], colors[2]);
   b.box(b.group, `${name} rug fringe back`, [x, .064, z - depth / 2 + .035], [width * .86, .014, .13], colors[2]);
@@ -703,6 +840,52 @@ function addPlant(b: RoomBuilder, x: number, z: number, kind: 'broad' | 'flowers
   }
 }
 
+function addTrailingVine(b: RoomBuilder, name: string, origin: XYZ, length: number, direction: -1 | 1): void {
+  const vine = b.groupAt(b.group, `${name} trailing vine`, origin);
+  const points = [
+    new THREE.Vector3(0, .04, 0),
+    new THREE.Vector3(direction * .12, -length * .18, .015),
+    new THREE.Vector3(direction * .29, -length * .42, .03),
+    new THREE.Vector3(direction * .35, -length * .65, .045),
+    new THREE.Vector3(direction * .2, -length * .83, .06),
+    new THREE.Vector3(-direction * .02, -length, .075)
+  ];
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index];
+    const end = points[index + 1];
+    const segment = end.clone().sub(start);
+    const segmentLength = Math.sqrt(segment.lengthSq());
+    const stem = b.cylinder(vine, `${name} fine stem segment ${index + 1}`, [
+      (start.x + end.x) / 2,
+      (start.y + end.y) / 2,
+      (start.z + end.z) / 2
+    ], .012, .012, segmentLength, '#526e51', undefined, 6);
+    stem.rotation.x = Math.asin(segment.z / segmentLength);
+    stem.rotation.z = Math.atan2(-segment.x, segment.y);
+  }
+  const leafColors = ['#607f5f', '#77946b', '#8aa276', '#6f8b61'];
+  for (let index = 0; index < 16; index += 1) {
+    const t = .05 + index * .06;
+    const segmentPosition = t * (points.length - 1);
+    const point = new THREE.Vector3().lerpVectors(
+      points[Math.floor(segmentPosition)],
+      points[Math.min(points.length - 1, Math.floor(segmentPosition) + 1)],
+      segmentPosition % 1
+    );
+    const side = index % 2 ? 1 : -1;
+    const leaf = b.leaf(
+      vine,
+      `${name} soft ivy leaf ${index + 1}`,
+      [point.x + side * (.12 + (index % 3) * .025), point.y, point.z + .015 + (index % 2) * .025],
+      .27 + (index % 3) * .035,
+      .14 + (index % 2) * .02,
+      leafColors[index % leafColors.length],
+      [.08 * side, side * .18, side * .72],
+    );
+    leaf.rotation.y = side * .12 + (index % 3 - 1) * .05;
+  }
+}
+
 function addBooks(b: RoomBuilder, x: number, y: number, z: number, count = 4, horizontal = false): void {
   const colors = ['#a85f68', '#557d79', '#d1a568', '#72647f', '#dfb3a5'];
   for (let i = 0; i < count; i += 1) {
@@ -806,21 +989,25 @@ function addTable(b: RoomBuilder, x: number, z: number, width: number, depth: nu
 function addChair(b: RoomBuilder, x: number, z: number, upholstery: string, hotspotId?: string, wicker = false): void {
   const backZ = z - .37;
   b.box(b.group, 'chair seat frame', [x, .68, z], [.82, .2, .82], palette.darkWood, hotspotId);
-  b.fabricBox(b.group, 'upholstered chair cushion', [x, .81, z + .02], [.74, .16, .72], upholstery, hotspotId);
+  b.paddedBox(b.group, 'upholstered chair cushion', [x, .81, z + .02], [.74, .16, .72], upholstery, hotspotId);
   if (wicker) b.box(b.group, 'chair back cushion', [x, 1.31, backZ], [.78, 1.04, .19], '#a87954', hotspotId);
-  else b.fabricBox(b.group, 'chair back cushion', [x, 1.31, backZ], [.78, 1.04, .19], upholstery, hotspotId);
+  else b.paddedBox(b.group, 'chair back cushion', [x, 1.31, backZ], [.78, 1.04, .19], upholstery, hotspotId);
   if (wicker) for (let i = -3; i <= 3; i += 1) b.box(b.group, `woven back strand ${i}`, [x + i * .1, 1.31, backZ + .11], [.025, .95, .025], '#d0a77d', hotspotId);
   for (const dx of [-.34, .34]) {
     b.box(b.group, 'chair wooden front leg', [x + dx, .36, z + .32], [.09, .66, .09], palette.darkWood, hotspotId);
     b.box(b.group, 'chair wooden back post', [x + dx, .91, backZ], [.09, 1.55, .1], palette.darkWood, hotspotId);
     b.box(b.group, 'chair curved arm', [x + dx * 1.13, 1.02, z], [.13, .12, .62], palette.lightWood, hotspotId);
   }
-  if (!wicker) b.fabricBox(b.group, 'chair decorative lumbar pillow', [x, 1.24, z - .24], [.46, .36, .13], palette.paleRose, hotspotId);
+  if (!wicker) b.paddedBox(b.group, 'chair decorative lumbar pillow', [x, 1.24, z - .24], [.46, .36, .13], palette.paleRose, hotspotId);
 }
 
 function addPillow(b: RoomBuilder, x: number, y: number, z: number, color: string, hotspotId?: string, heart = false, parent: THREE.Object3D = b.group): void {
-  b.fabricBox(parent, heart ? 'flower-shaped accent cushion' : 'soft woven pillow', [x, y, z], [.74, .23, .56], color, hotspotId);
-  b.box(parent, 'pillow seam top', [x, y + .122, z], [.56, .012, .016], '#f3e2d3', hotspotId);
+  b.paddedBox(parent, heart ? 'flower-shaped accent cushion' : 'soft woven pillow', [x, y, z], [.74, .23, .56], color, hotspotId);
+  const seam = '#d9b2a4';
+  b.box(parent, 'pillow seam front piping', [x, y + .115, z + .22], [.54, .007, .008], seam, hotspotId);
+  b.box(parent, 'pillow seam back piping', [x, y + .115, z - .22], [.54, .007, .008], seam, hotspotId);
+  b.box(parent, 'pillow seam left piping', [x - .32, y + .115, z], [.008, .007, .4], seam, hotspotId);
+  b.box(parent, 'pillow seam right piping', [x + .32, y + .115, z], [.008, .007, .4], seam, hotspotId);
   if (heart) {
     for (let petal = 0; petal < 6; petal += 1) {
       const angle = petal * Math.PI / 3;
@@ -832,7 +1019,7 @@ function addPillow(b: RoomBuilder, x: number, y: number, z: number, color: strin
 }
 
 function addFlowerPillow(b: RoomBuilder, x: number, y: number, z: number, hotspotId: string): void {
-  b.fabricBox(b.group, 'cream flower pillow cushion', [x, y, z], [.56, .2, .5], '#f4e6d7', hotspotId);
+  b.paddedBox(b.group, 'cream flower pillow cushion', [x, y, z], [.56, .2, .5], '#f4e6d7', hotspotId);
   for (let petal = 0; petal < 7; petal += 1) {
     const angle = petal * Math.PI * 2 / 7;
     const bloom = b.sphere(b.group, `rose flower pillow petal ${petal + 1}`, [x + Math.cos(angle) * .12, y + .14, z + Math.sin(angle) * .12], .09, '#d88d97', [.9, .4, .72], hotspotId);
@@ -978,14 +1165,14 @@ function addSofa(b: RoomBuilder, x: number, z: number): void {
   const sofa = b.groupAt(b.group, 'living sofa with rounded upholstery', [x, 0, z], 'sofa');
   sofa.rotation.y = Math.PI / 2;
   b.box(sofa, 'sofa dark wooden underframe', [0, .37, 0], [2.72, .37, .98], palette.darkWood, 'sofa');
-  b.fabricBox(sofa, 'plum upholstered sofa base', [0, .64, 0], [2.65, .46, .98], '#a56673', 'sofa');
-  b.fabricBox(sofa, 'overstuffed sofa back support', [0, 1.15, -.43], [2.68, 1.05, .3], '#aa6d79', 'sofa');
+  b.paddedBox(sofa, 'plum upholstered sofa base', [0, .64, 0], [2.65, .46, .98], '#a56673', 'sofa');
+  b.paddedBox(sofa, 'overstuffed sofa back support', [0, 1.15, -.43], [2.68, 1.05, .3], '#aa6d79', 'sofa');
   for (let i = 0; i < 3; i += 1) {
-    b.fabricBox(sofa, `plump segmented sofa back cushion ${i}`, [-.82 + i * .82, 1.23, -.23], [.79, .82, .34], i === 1 ? '#c4888c' : '#b87883', 'sofa');
+    b.paddedBox(sofa, `plump segmented sofa back cushion ${i}`, [-.82 + i * .82, 1.23, -.23], [.79, .82, .34], i === 1 ? '#c4888c' : '#b87883', 'sofa');
   }
-  for (const side of [-1, 1]) b.fabricBox(sofa, `rolled sofa arm ${side}`, [side * 1.24, .89, 0], [.3, .82, 1.03], '#b77b83', 'sofa');
+  for (const side of [-1, 1]) b.paddedBox(sofa, `rolled sofa arm ${side}`, [side * 1.24, .89, 0], [.3, .82, 1.03], '#b77b83', 'sofa');
   for (let i = 0; i < 3; i += 1) {
-    b.fabricBox(sofa, `separate sofa seat cushion ${i}`, [-.83 + i * .83, .91, .02], [.78, .17, .7], i % 2 ? '#e4b6a4' : '#d29a97', 'sofa');
+    b.paddedBox(sofa, `separate sofa seat cushion ${i}`, [-.83 + i * .83, .91, .02], [.78, .17, .7], i % 2 ? '#e4b6a4' : '#d29a97', 'sofa');
     addPillow(b, -.88 + i * .82, 1.39, -.18, i === 1 ? '#ecd6bb' : '#c98c91', 'sofa', i === 1, sofa);
   }
   b.drapedThrow(sofa, 'cream knitted sofa throw draped over the arm', [.87, 1.35, .06], .64, 1.1, .78, '#dcc08e', 'sofa');
@@ -1007,7 +1194,7 @@ function addLiving(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   const balconyView = b.unlitTextureMaterial('living-balcony-city-view', citySkyPaint);
   b.plane(b.group, 'dusk skyline through living-room balcony doors', [1.65, 1.38, -2.62], 1.72, 2.34, balconyView);
   addSofa(b, -2.45, -1.2);
-  addTable(b, -.72, -.3, 1.72, 1.06, .66, palette.lightWood);
+  addTable(b, -.72, -.3, 2.05, 1.16, .66, palette.lightWood);
   b.box(b.group, 'record player walnut plinth on coffee table', [-.7, .82, -.38], [1.06, .16, .77], palette.wood, 'record-player');
   b.box(b.group, 'record player cream control panel', [-.7, .91, -.38], [.94, .025, .64], '#dec8aa', 'record-player');
   b.cylinder(b.group, 'black vinyl record on coffee table', [-.83, .94, -.4], .31, .31, .022, '#242632', 'record-player', 28);
@@ -1023,6 +1210,21 @@ function addLiving(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   const coffeeCandleMaterial = coffeeCandle.material as THREE.MeshStandardMaterial;
   coffeeCandleMaterial.emissive.set('#d77935'); coffeeCandleMaterial.emissiveIntensity = .32;
   const coffeeFlame = new THREE.PointLight('#ffc47d', .16, 1.35, 2); coffeeFlame.name = 'LIV-C02-coffee-candle'; coffeeFlame.position.set(-1.34, .99, -.64); b.group.add(coffeeFlame);
+  b.cylinder(b.group, 'coffee-table blush ceramic vase', [.1, .85, -.67], .1, .145, .24, '#ba8fa0', undefined, 14);
+  b.cylinder(b.group, 'coffee-table vase gold rim', [.1, .974, -.67], .1, .1, .025, palette.gold, undefined, 14);
+  for (let flower = 0; flower < 5; flower += 1) {
+    const angle = flower * Math.PI * .4;
+    const fx = .1 + Math.cos(angle) * .1;
+    const fz = -.67 + Math.sin(angle) * .1;
+    const topY = 1.38 + (flower % 2) * .06;
+    b.cylinder(b.group, `coffee-table flower stem ${flower}`, [fx, 1.17, fz], .009, .011, .39, palette.deepGreen, undefined, 6);
+    b.leaf(b.group, `coffee-table flower leaf ${flower}`, [fx + .055, 1.12, fz], .18, .065, palette.lightGreen, [.06, angle, -.45]);
+    for (let petal = 0; petal < 5; petal += 1) {
+      const petalAngle = petal * Math.PI * 2 / 5;
+      b.sphere(b.group, `coffee-table flower petal ${flower}-${petal}`, [fx + Math.cos(petalAngle) * .065, topY, fz + Math.sin(petalAngle) * .065], .07, ['#e9a5a8', '#efd18d', '#f1d6c4'][flower % 3], [.88, .55, .72]);
+    }
+    b.sphere(b.group, `coffee-table flower center ${flower}`, [fx, topY + .01, fz], .035, '#d9ad5d', [.9, .7, .9]);
+  }
   addTable(b, -2.05, .18, .62, .58, .66, palette.lightWood, true);
   const sideCandle = b.cylinder(b.group, 'side-table candle glass', [-1.92, .9, .18], .12, .14, .22, '#f0e4d0', undefined, 14);
   const sideCandleMaterial = sideCandle.material as THREE.MeshStandardMaterial;
@@ -1052,6 +1254,17 @@ function addLiving(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
     b.softLightPool(b.group, 'LIV-L02 console floor glow', [2.42, .079, -1.0], 1.55, 1.28, '#ffc57b', [-Math.PI / 2, 0, 0], 'LIV-L02')
   ];
   addShelf(b, 1.18, 2.2, -2.11, 1.72, 2);
+  addTrailingVine(b, 'living upper shelf left ivy', [.43, 2.97, -1.9], .78, -1);
+  addTrailingVine(b, 'living lower shelf right ivy', [1.97, 2.2, -1.9], .72, 1);
+  const shelfOrb = b.sphere(b.group, 'LIV-E01 warm glowing shelf orb', [1.25, 3.14, -1.96], .13, '#ffe5ae', [1, 1, .92], undefined, .32);
+  const shelfOrbMaterial = (shelfOrb.material as THREE.MeshStandardMaterial).clone();
+  shelfOrbMaterial.emissive.set('#ffc05b');
+  shelfOrbMaterial.emissiveIntensity = .85;
+  shelfOrb.material = shelfOrbMaterial;
+  const orbGlow = new THREE.PointLight('#ffd087', .42, 1.6, 2);
+  orbGlow.name = 'LIV-E01 shelf orb glow';
+  orbGlow.position.set(1.25, 3.14, -1.96);
+  b.group.add(orbGlow);
   anchors.set('photo-wall', new THREE.Vector3(-2.9, 2.68, -.82));
   anchors.set('sofa', new THREE.Vector3(-2.45, 1.34, -1.2));
   anchors.set('record-player', new THREE.Vector3(-.7, 1.04, -.38));
@@ -1075,6 +1288,40 @@ function addKitchen(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   addWindow(b, -1.6, 2.28, -2.27, 1.32, 1.28, undefined, false);
   addCurtains(b, -1.6, 2.28, -2.36, 1.32, 1.25);
   addPlant(b, -2.05, -1.47, 'flowers');
+  addPlant(b, -2.48, -2.02, 'flowers', undefined, 1.5);
+  addPlant(b, -.82, -2.02, 'broad', undefined, 1.5);
+  const sunCanvas = document.createElement('canvas');
+  sunCanvas.width = 256;
+  sunCanvas.height = 256;
+  const sunContext = sunCanvas.getContext('2d');
+  if (sunContext) {
+    const glow = sunContext.createRadialGradient(128, 112, 18, 128, 128, 142);
+    glow.addColorStop(0, 'rgba(255,221,155,.55)');
+    glow.addColorStop(.58, 'rgba(255,220,155,.32)');
+    glow.addColorStop(1, 'rgba(255,220,155,0)');
+    sunContext.fillStyle = glow;
+    sunContext.fillRect(0, 0, 256, 256);
+    sunContext.fillStyle = 'rgba(255,223,163,.42)';
+    for (const [x, y] of [[46, 42], [137, 42], [46, 136], [137, 136]] as const) sunContext.fillRect(x, y, 73, 76);
+    sunContext.strokeStyle = 'rgba(110,78,55,.2)';
+    sunContext.lineWidth = 7;
+    sunContext.beginPath();
+    sunContext.moveTo(128, 30); sunContext.lineTo(128, 224);
+    sunContext.moveTo(34, 128); sunContext.lineTo(224, 128);
+    sunContext.stroke();
+  }
+  const sunTexture = new THREE.CanvasTexture(sunCanvas);
+  sunTexture.colorSpace = THREE.SRGBColorSpace;
+  const sunMaterial = new THREE.MeshBasicMaterial({ map: sunTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const sunPatch = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.25), sunMaterial);
+  sunPatch.name = 'KIT-SUN01 warm four-pane sunlight on the floor';
+  sunPatch.rotation.x = -Math.PI / 2;
+  sunPatch.position.set(-2.0, .073, .35);
+  b.group.add(sunPatch);
+  const morningKey = new THREE.DirectionalLight('#ffe1ae', .32);
+  morningKey.name = 'KIT-SUN01 soft window daylight';
+  morningKey.position.set(-3, 4, -2);
+  b.group.add(morningKey);
   // Deep enamel sink with visible basin and curved swan-neck faucet.
   b.box(b.group, 'white porcelain sink rim', [-1.54, 1.29, -1.46], [1.06, .08, .69], palette.white);
   b.box(b.group, 'sink dark basin', [-1.54, 1.32, -1.45], [.77, .035, .45], '#b7c9c2');
@@ -1254,6 +1501,7 @@ function addStudy(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn: b
   }
   b.box(b.group, 'notice board hanging string', [.16, 2.42, -2.05], [1.1, .018, .018], palette.rose).rotation.z = -.12;
   addShelf(b, 2.53, 2.18, -2.09, .85, 2);
+  addTrailingVine(b, 'study shelf ivy', [2.9, 2.96, -1.88], .92, 1);
   addArt(b, 2.53, 2.98, -2.19, .58, .62, 'little landscape by desk', 'landscape', ['#e4d3b9','#c4a081','#5d7180','#819071']);
   // Reading chair and small lounge corner with throw, mug and open book.
   addChair(b, .66, .6, '#7b7d70');
@@ -1277,14 +1525,16 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
   addRug(b, 'bedroom rose and cream', -.08, .78, 3.65, 2.18, ['#b97883', '#f0d9c9', '#f5e4cf'], 'floral');
   addWindow(b, -2.03, 2.34, -2.27, 1.2, 1.45, undefined, true);
   addCurtains(b, -2.03, 2.34, -2.37, 1.2, 1.43);
+  addPlant(b, -2.42, -2.02, 'flowers', undefined, 1.49);
+  addPlant(b, -1.64, -2.02, 'broad', undefined, 1.49);
   // Large bed with carved headboard, layered bedding, five visible pillows and quilted folded throw.
   b.box(b.group, 'dark rose bed plinth', [-.72, .38, .44], [3.34, .56, 2.48], '#79515d');
-  b.fabricBox(b.group, 'cream mattress', [-.72, .77, .39], [3.22, .3, 2.4], '#f8e8d7');
-  b.fabricBox(b.group, 'tall upholstered headboard', [-.72, 1.26, -.83], [3.36, 1.08, .18], '#a66e77');
+  b.paddedBox(b.group, 'cream mattress', [-.72, .77, .39], [3.22, .3, 2.4], '#f8e8d7');
+  b.paddedBox(b.group, 'tall upholstered headboard', [-.72, 1.26, -.83], [3.36, 1.08, .18], '#a66e77');
   b.box(b.group, 'headboard inset panel', [-.72, 1.33, -.72], [2.96, .92, .055], '#bd8790');
   b.drapedFabric(b.group, 'soft rose duvet with loose edge drape', [-.72, 0, .72], [3.12, 1.7], 1.08, '#d98e9a', 'pillow');
-  b.fabricBox(b.group, 'duvet cream top fold', [-.72, 1.095, -.06], [3.04, .16, .42], '#f0d4ca');
-  b.fabricBox(b.group, 'knitted blush throw at foot', [-.72, 1.12, 1.58], [3.05, .15, .44], '#d58b91');
+  b.paddedBox(b.group, 'duvet cream top fold', [-.72, 1.095, -.06], [3.04, .16, .42], '#f0d4ca');
+  b.paddedBox(b.group, 'knitted blush throw at foot', [-.72, 1.12, 1.58], [3.05, .15, .44], '#d58b91');
   for (let i = 0; i < 11; i += 1) b.box(b.group, `quilt stitch ${i}`, [-2.12 + i * .28, 1.205, 1.58], [.018, .012, .34], '#f1c8ba');
   const bedPillows = [
     { x: -1.57, y: 1.13, z: -.38, color: '#eab6b8', size: [1.02, .25, .63] as const, name: 'left rose sleeping pillow' },
@@ -1292,10 +1542,10 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
     { x: -.78, y: 1.18, z: -.22, color: '#f6eadc', size: [.88, .25, .57] as const, name: 'partly tucked ivory pillow' }
   ] as const;
   for (const pillow of bedPillows) {
-    const mesh = b.fabricBox(b.group, pillow.name, [pillow.x, pillow.y, pillow.z], pillow.size, pillow.color, 'pillow');
+    const mesh = b.paddedBox(b.group, pillow.name, [pillow.x, pillow.y, pillow.z], pillow.size, pillow.color, 'pillow');
     mesh.rotation.z = pillow.x < -.8 ? -.035 : .025;
   }
-  b.fabricBox(b.group, 'cream textured accent pillow', [-1.17, 1.26, -.02], [.72, .24, .5], '#f5e8d8', 'pillow');
+  b.paddedBox(b.group, 'cream textured accent pillow', [-1.17, 1.26, -.02], [.72, .24, .5], '#f5e8d8', 'pillow');
   addFlowerPillow(b, -.47, 1.28, -.005, 'pillow');
   // Matching bedside cabinet with drawer, keepsake box and shaded night light.
   b.box(b.group, 'bedside cabinet carcass', [2.47, .67, -.19], [.82, .91, .79], palette.wood);
@@ -1322,6 +1572,7 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
   b.box(b.group, 'jewelry case lid', [1.73, 1.65, -1.82], [.47, .07, .4], palette.gold);
   addPlant(b, 2.08, -1.83, 'flowers');
   addShelf(b, -.18, 2.27, -2.11, .86, 2);
+  addTrailingVine(b, 'bedroom shelf ivy', [-.58, 3.04, -1.9], .92, -1);
   addArt(b, 1.67, 2.62, -2.24, .58, .72, 'quiet moon print', 'night', ['#303953','#e6bd8e','#5e788b','#95a3a3']);
   addArt(b, -.94, 2.7, -2.23, .58, .7, 'small pressed leaf print', 'botanical', ['#e5d4c4','#617969','#bb7a77','#d9b36f']);
   // Woven wall textile with tassels and a round foot pouf.

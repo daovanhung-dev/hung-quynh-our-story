@@ -79,7 +79,6 @@ export function shouldShowPortalInHouseView(
 export const HOUSE_WINDOW_OPENINGS: readonly HouseWindowOpening[] = [
   { id: 'entrance-left-window', roomId: 'entrance', wallId: 'wall-entrance-front', axis: 'z-wall', plane: 5, center: -2.05, width: 1.08, bottom: 1.3, top: 2.55 },
   { id: 'entrance-right-window', roomId: 'entrance', wallId: 'wall-entrance-front', axis: 'z-wall', plane: 5, center: 2.15, width: 1.08, bottom: 1.3, top: 2.55 },
-  { id: 'living-window', roomId: 'living', wallId: 'wall-living-balcony', axis: 'z-wall', plane: 0, center: -1.6, width: 1.5, bottom: 1.62, top: 2.94 },
   { id: 'study-window', roomId: 'study', wallId: 'wall-study-bedroom', axis: 'z-wall', plane: 0, center: -8.32, width: 1.58, bottom: 1.64, top: 2.96 },
   { id: 'kitchen-window', roomId: 'kitchen', wallId: 'wall-kitchen-rear', axis: 'z-wall', plane: 0, center: 4.8, width: 1.5, bottom: 1.64, top: 2.92 },
   { id: 'bedroom-window', roomId: 'bedroom', wallId: 'wall-bedroom-rear', axis: 'z-wall', plane: -5, center: -8.43, width: 1.36, bottom: 1.615, top: 3.065 }
