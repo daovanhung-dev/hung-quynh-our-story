@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { HouseRoomId } from '../models/our-home.model';
 
 export interface House3DRoom {
@@ -14,6 +15,13 @@ type XYZ = readonly [number, number, number];
 type Size3 = readonly [number, number, number];
 type Paint = (context: CanvasRenderingContext2D, size: number) => void;
 
+interface RoomMeshBatch {
+  readonly material: THREE.Material;
+  readonly hotspotId?: string;
+  readonly geometries: THREE.BufferGeometry[];
+  readonly sources: THREE.Mesh[];
+}
+
 const palette = {
   plum: '#69404d', deepPlum: '#432c3b', rose: '#c9878a', paleRose: '#e8b9ae', peach: '#efc5ad',
   cream: '#f9ecd8', paper: '#fff6e7', wood: '#986951', lightWood: '#bf8d6d', darkWood: '#63463f',
@@ -24,7 +32,9 @@ const palette = {
 class RoomBuilder {
   readonly group = new THREE.Group();
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly unlitMaterials = new Map<string, THREE.MeshBasicMaterial>();
   private readonly textures = new Map<string, THREE.CanvasTexture>();
+  private readonly leafGeometries = new Map<string, THREE.BufferGeometry>();
 
   constructor(readonly includeShell = true) {}
 
@@ -38,7 +48,11 @@ class RoomBuilder {
     return material;
   }
 
-  textureMaterial(key: string, paint: Paint, roughness = 0.9): THREE.MeshStandardMaterial {
+  woodMaterial(color: string, roughness = 0.84): THREE.MeshStandardMaterial {
+    return this.textureMaterial(`wood-grain:${color}`, (context, size) => woodPaint(context, size, color), roughness, .035);
+  }
+
+  textureMaterial(key: string, paint: Paint, roughness = 0.9, bumpScale = 0): THREE.MeshStandardMaterial {
     let texture = this.textures.get(key);
     if (!texture) {
       const size = 384;
@@ -52,11 +66,34 @@ class RoomBuilder {
       texture.colorSpace = THREE.SRGBColorSpace;
       this.textures.set(key, texture);
     }
-    const materialKey = `texture:${key}|${roughness}`;
+    const materialKey = `texture:${key}|${roughness}|${bumpScale}`;
     let material = this.materials.get(materialKey);
     if (!material) {
-      material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: texture, roughness });
+      const fabricLike = key.startsWith('woven-fabric:') || key.startsWith('linen-shade:') || key.startsWith('rug-');
+      material = fabricLike
+        ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: texture, roughness, bumpMap: bumpScale > 0 ? texture : null, bumpScale, sheen: key.startsWith('rug-') ? .18 : .36, sheenRoughness: .9, sheenColor: '#f0d6cc', side: THREE.DoubleSide })
+        : new THREE.MeshStandardMaterial({ color: '#ffffff', map: texture, roughness, bumpMap: bumpScale > 0 ? texture : null, bumpScale });
       this.materials.set(materialKey, material);
+    }
+    return material;
+  }
+
+  unlitTextureMaterial(key: string, paint: Paint): THREE.MeshBasicMaterial {
+    let texture = this.textures.get(key);
+    if (!texture) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 384;
+      canvas.height = 384;
+      const context = canvas.getContext('2d');
+      if (context) paint(context, 384);
+      texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.textures.set(key, texture);
+    }
+    let material = this.unlitMaterials.get(key);
+    if (!material) {
+      material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false });
+      this.unlitMaterials.set(key, material);
     }
     return material;
   }
@@ -67,7 +104,10 @@ class RoomBuilder {
     const geometry = smallestSide > 0.035
       ? new RoundedBoxGeometry(...size, 3, bevel)
       : new THREE.BoxGeometry(...size);
-    const mesh = new THREE.Mesh(geometry, this.material(color, roughness));
+    const material = /wood|timber|walnut|oak|plank|veneer/i.test(name)
+      ? this.woodMaterial(color, roughness)
+      : this.material(color, roughness);
+    const mesh = new THREE.Mesh(geometry, material);
     return this.place(parent, mesh, name, position, hotspotId);
   }
 
@@ -83,23 +123,29 @@ class RoomBuilder {
 
   fabricBox(parent: THREE.Object3D, name: string, position: XYZ, size: Size3, color: string, hotspotId?: string): THREE.Mesh {
     const smallestSide = Math.min(...size);
-    const radius = Math.min(0.12, smallestSide * 0.38);
+    const radius = Math.min(0.16, smallestSide * 0.45);
     const geometry = smallestSide > 0.035
-      ? new RoundedBoxGeometry(...size, 4, radius)
+      ? new RoundedBoxGeometry(...size, 6, radius)
       : new THREE.BoxGeometry(...size);
-    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
     return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
   fabricCylinder(parent: THREE.Object3D, name: string, position: XYZ, radiusTop: number, radiusBottom: number, height: number, color: string, hotspotId?: string): THREE.Mesh {
     const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 28);
-    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
+    return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
+  }
+
+  pleatedShade(parent: THREE.Object3D, name: string, position: XYZ, radiusTop: number, radiusBottom: number, height: number, color: string, hotspotId?: string): THREE.Mesh {
+    const geometry = createPleatedShadeGeometry(radiusTop, radiusBottom, height, 48, 24);
+    const material = this.textureMaterial(`linen-shade:${color}`, (context, size) => fabricPaint(context, size, color), .94, .035);
     return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
   fabricSphere(parent: THREE.Object3D, name: string, position: XYZ, radius: number, color: string, scale: Size3 = [1, 1, 1], hotspotId?: string): THREE.Mesh {
     const geometry = new THREE.SphereGeometry(radius, 20, 14);
-    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.scale.set(...scale);
     return this.place(parent, mesh, name, position, hotspotId);
@@ -107,7 +153,13 @@ class RoomBuilder {
 
   drapedFabric(parent: THREE.Object3D, name: string, position: XYZ, size: readonly [number, number], top: number, color: string, hotspotId?: string): THREE.Mesh {
     const geometry = createDrapedFabricGeometry(size[0], size[1], top);
-    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
+    return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
+  }
+
+  drapedThrow(parent: THREE.Object3D, name: string, position: XYZ, width: number, depth: number, drop: number, color: string, hotspotId?: string): THREE.Mesh {
+    const geometry = createDrapedThrowGeometry(width, depth, drop);
+    const material = this.textureMaterial(`woven-fabric:${color}`, (context, textureSize) => fabricPaint(context, textureSize, color), 0.97, .05);
     return this.place(parent, new THREE.Mesh(geometry, material), name, position, hotspotId);
   }
 
@@ -117,12 +169,90 @@ class RoomBuilder {
     return this.place(parent, mesh, name, position, hotspotId);
   }
 
+  leaf(parent: THREE.Object3D, name: string, position: XYZ, length: number, width: number, color: string, rotation: XYZ, hotspotId?: string): THREE.Mesh {
+    const geometryKey = `${length.toFixed(2)}|${width.toFixed(2)}`;
+    let geometry = this.leafGeometries.get(geometryKey);
+    if (!geometry) {
+      geometry = createLeafGeometry(length, width);
+      this.leafGeometries.set(geometryKey, geometry);
+    }
+    const materialKey = `leaf:${color}`;
+    let material = this.materials.get(materialKey);
+    if (!material) {
+      material = new THREE.MeshStandardMaterial({ color, roughness: .78, side: THREE.DoubleSide });
+      this.materials.set(materialKey, material);
+    }
+    const leaf = new THREE.Mesh(geometry, material);
+    leaf.rotation.x = rotation[0];
+    leaf.rotation.y = rotation[1];
+    leaf.rotation.z = rotation[2];
+    return this.place(parent, leaf, name, position, hotspotId);
+  }
+
   cylinder(parent: THREE.Object3D, name: string, position: XYZ, topRadius: number, bottomRadius: number, height: number, color: string, hotspotId?: string, radialSegments = 12): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(topRadius, bottomRadius, height, radialSegments), this.material(color, 0.76));
+    const material = /wood|timber|walnut|oak|plank|veneer/i.test(name)
+      ? this.woodMaterial(color, 0.84)
+      : this.material(color, 0.76);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(topRadius, bottomRadius, height, radialSegments), material);
     return this.place(parent, mesh, name, position, hotspotId);
   }
 
-  plane(parent: THREE.Object3D, name: string, position: XYZ, width: number, height: number, material: THREE.MeshStandardMaterial, rotation: XYZ = [0, 0, 0], hotspotId?: string): THREE.Mesh {
+  softShadow(parent: THREE.Object3D, name: string, x: number, z: number, width: number, depth: number, opacity = 0.64): THREE.Mesh {
+    // Shadows must sit above the rug surface; the old floor height hid them beneath rugs.
+    return this.softLayer(parent, name, [x, 0.079, z], width, depth, '#392934', [-Math.PI / 2, 0, 0], opacity, 'shadow', true);
+  }
+
+  softLightPool(
+    parent: THREE.Object3D,
+    name: string,
+    position: XYZ,
+    width: number,
+    height: number,
+    color: string,
+    rotation: XYZ,
+    fixtureId: string,
+    enabled = true
+  ): THREE.Mesh {
+    const mesh = this.softLayer(parent, name, position, width, height, color, rotation, 0.86, 'light', enabled);
+    mesh.userData['fixtureId'] = fixtureId;
+    return mesh;
+  }
+
+  private softLayer(
+    parent: THREE.Object3D,
+    name: string,
+    position: XYZ,
+    width: number,
+    height: number,
+    color: string,
+    rotation: XYZ,
+    opacity: number,
+    kind: 'shadow' | 'light',
+    visible: boolean
+  ): THREE.Mesh {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const context = canvas.getContext('2d');
+    if (context) paintSoftLayer(context, 256, color, kind);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    mesh.name = name;
+    mesh.position.set(...position);
+    mesh.rotation.x = rotation[0];
+    mesh.rotation.y = rotation[1];
+    mesh.rotation.z = rotation[2];
+    mesh.visible = visible;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.userData['shadowLayer'] = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  plane(parent: THREE.Object3D, name: string, position: XYZ, width: number, height: number, material: THREE.Material, rotation: XYZ = [0, 0, 0], hotspotId?: string): THREE.Mesh {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.rotation.x = rotation[0];
     mesh.rotation.y = rotation[1];
@@ -224,6 +354,86 @@ function fabricPaint(context: CanvasRenderingContext2D, size: number, baseColor:
   }
 }
 
+function plasterPaint(context: CanvasRenderingContext2D, size: number, baseColor: string): void {
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, size, size);
+  const washes = [
+    { x: .18, y: .22, radius: .28, color: 'rgba(255,244,224,.2)' },
+    { x: .77, y: .31, radius: .32, color: 'rgba(190,116,103,.08)' },
+    { x: .4, y: .8, radius: .34, color: 'rgba(255,220,191,.13)' },
+    { x: .91, y: .84, radius: .24, color: 'rgba(121,77,75,.055)' }
+  ];
+  for (const wash of washes) {
+    const gradient = context.createRadialGradient(size * wash.x, size * wash.y, 2, size * wash.x, size * wash.y, size * wash.radius);
+    gradient.addColorStop(0, wash.color);
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, size, size);
+  }
+  for (let index = 0; index < 900; index += 1) {
+    const x = (index * 71) % size;
+    const y = (index * 137) % size;
+    context.fillStyle = index % 4 ? 'rgba(255,246,232,.11)' : 'rgba(119,75,70,.065)';
+    context.fillRect(x, y, index % 7 === 0 ? 3 : 1.5, index % 5 === 0 ? 2 : 1);
+  }
+  for (let row = 0; row < 36; row += 1) {
+    const y = row * size / 36;
+    context.beginPath();
+    context.moveTo(0, y);
+    for (let x = 0; x <= size; x += 28) context.lineTo(x, y + Math.sin(x * .019 + row * .7) * 1.8);
+    context.strokeStyle = row % 3 ? 'rgba(255,249,239,.055)' : 'rgba(125,79,72,.035)';
+    context.lineWidth = 1;
+    context.stroke();
+  }
+}
+
+function woodPaint(context: CanvasRenderingContext2D, size: number, baseColor: string): void {
+  context.fillStyle = baseColor;
+  context.fillRect(0, 0, size, size);
+  const grain = context.createLinearGradient(0, 0, 0, size);
+  grain.addColorStop(0, 'rgba(255,244,224,.10)');
+  grain.addColorStop(.5, 'rgba(255,238,214,.015)');
+  grain.addColorStop(1, 'rgba(54,31,25,.12)');
+  context.fillStyle = grain;
+  context.fillRect(0, 0, size, size);
+  for (let band = 0; band < 22; band += 1) {
+    const y = band * size / 22;
+    context.beginPath();
+    context.moveTo(0, y);
+    for (let x = 0; x <= size; x += 24) {
+      const wave = Math.sin(x * .035 + band * 1.7) * 2.3 + Math.sin(x * .012 - band) * 1.4;
+      context.lineTo(x, y + wave);
+    }
+    context.strokeStyle = band % 4 === 0 ? 'rgba(75,43,31,.13)' : 'rgba(255,236,207,.07)';
+    context.lineWidth = band % 4 === 0 ? 1.2 : .65;
+    context.stroke();
+  }
+  for (const [x, y, rx, ry] of [[.21,.3,18,5],[.73,.68,13,4],[.54,.12,10,3]] as const) {
+    context.beginPath();
+    context.ellipse(x * size, y * size, rx, ry, -.05, 0, Math.PI * 2);
+    context.strokeStyle = 'rgba(68,38,30,.13)';
+    context.lineWidth = 1;
+    context.stroke();
+  }
+}
+
+function paintSoftLayer(context: CanvasRenderingContext2D, size: number, color: string, kind: 'shadow' | 'light'): void {
+  const normalized = color.startsWith('#') ? color.slice(1) : color;
+  const hex = normalized.length === 3 ? normalized.split('').map((channel) => channel + channel).join('') : normalized;
+  const red = Number.parseInt(hex.slice(0, 2), 16);
+  const green = Number.parseInt(hex.slice(2, 4), 16);
+  const blue = Number.parseInt(hex.slice(4, 6), 16);
+  const centerAlpha = kind === 'light' ? .68 : .56;
+  const middleAlpha = kind === 'light' ? .4 : .27;
+  const gradient = context.createRadialGradient(size * .5, size * .49, size * .015, size * .5, size * .5, size * .49);
+  gradient.addColorStop(0, `rgba(${red},${green},${blue},${centerAlpha})`);
+  gradient.addColorStop(.35, `rgba(${red},${green},${blue},${middleAlpha})`);
+  gradient.addColorStop(.72, `rgba(${red},${green},${blue},${kind === 'light' ? .045 : .03})`);
+  gradient.addColorStop(1, `rgba(${red},${green},${blue},0)`);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+}
+
 function createDrapedFabricGeometry(width: number, depth: number, top: number): THREE.BufferGeometry {
   const columns = 20;
   const rows = 16;
@@ -259,37 +469,124 @@ function createDrapedFabricGeometry(width: number, depth: number, top: number): 
   return geometry;
 }
 
+function createDrapedThrowGeometry(width: number, depth: number, drop: number): THREE.BufferGeometry {
+  const columns = 16;
+  const rows = 28;
+  const foldStart = .6;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const t = row / rows;
+    for (let column = 0; column <= columns; column += 1) {
+      const u = column / columns;
+      const sideFold = Math.sin(u * Math.PI * 7) * .024 + Math.sin(u * Math.PI * 13) * .01;
+      const softFold = Math.sin(t * Math.PI * 8 + u * Math.PI * 2) * .022;
+      const x = (u - .5) * width;
+      const z = t <= foldStart
+        ? -depth * .46 + (t / foldStart) * depth * .6 + sideFold
+        : depth * .14 + sideFold;
+      const y = t <= foldStart
+        ? .015 + softFold - Math.sin(u * Math.PI) * .045
+        : -((t - foldStart) / (1 - foldStart)) * drop + softFold;
+      positions.push(x, y, z);
+      uvs.push(u, t);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const a = row * (columns + 1) + column;
+      const b = a + 1;
+      const c = a + columns + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function createPleatedShadeGeometry(radiusTop: number, radiusBottom: number, height: number, segments: number, pleats: number): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= 3; row += 1) {
+    const t = row / 3;
+    const radius = radiusBottom + (radiusTop - radiusBottom) * t;
+    for (let segment = 0; segment <= segments; segment += 1) {
+      const angle = segment / segments * Math.PI * 2;
+      const pleatedRadius = radius * (1 + Math.cos(angle * pleats) * .014);
+      positions.push(Math.cos(angle) * pleatedRadius, (t - .5) * height, Math.sin(angle) * pleatedRadius);
+      uvs.push(segment / segments, t);
+    }
+  }
+  for (let row = 0; row < 3; row += 1) {
+    for (let segment = 0; segment < segments; segment += 1) {
+      const a = row * (segments + 1) + segment;
+      const b = a + 1;
+      const c = a + segments + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const topCenter = positions.length / 3;
+  positions.push(0, height / 2, 0);
+  uvs.push(.5, .5);
+  const topRing = 3 * (segments + 1);
+  for (let segment = 0; segment < segments; segment += 1) {
+    indices.push(topCenter, topRing + segment + 1, topRing + segment);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function addShell(b: RoomBuilder, floor = '#d9b7a1'): void {
   if (!b.includeShell) return;
   b.box(b.group, 'deep plum display base', [0, -.36, 0], [6.64, .32, 5.2], palette.deepPlum);
   b.box(b.group, 'thin brass base inlay', [0, -.17, 0], [6.58, .055, 5.14], palette.gold, undefined, .5);
   b.box(b.group, 'painted room floor', [0, -.055, 0], [6.42, .2, 4.98], floor);
   for (let z = -1.95; z <= 1.8; z += .53) b.box(b.group, `floorboard seam ${z.toFixed(1)}`, [0, .052, z], [6.15, .008, .018], '#a87867');
-  b.box(b.group, 'back plaster wall', [0, 1.72, -2.4], [6.24, 3.48, .18], '#f0d3bf');
-  b.box(b.group, 'left painted wall', [-3.12, 1.28, -.03], [.18, 2.62, 4.7], '#dfb8a9');
-  b.box(b.group, 'right painted wall', [3.12, 1.28, -.03], [.18, 2.62, 4.7], '#e5c3b0');
+  const plaster = (color: string): THREE.MeshStandardMaterial => b.textureMaterial(`warm-plaster:${color}`, (context, size) => plasterPaint(context, size, color), .97, .035);
+  b.texturedBox(b.group, 'back plaster wall', [0, 1.72, -2.4], [6.24, 3.48, .18], plaster('#f0d3bf'));
+  b.texturedBox(b.group, 'left painted wall', [-3.12, 1.28, -.03], [.18, 2.62, 4.7], plaster('#dfb8a9'));
+  b.texturedBox(b.group, 'right painted wall', [3.12, 1.28, -.03], [.18, 2.62, 4.7], plaster('#e5c3b0'));
   b.box(b.group, 'back wall wooden cap', [0, 3.5, -2.36], [6.32, .13, .26], palette.wood);
   b.box(b.group, 'left wall wooden cap', [-3.12, 2.62, -.02], [.25, .13, 4.78], palette.wood);
   b.box(b.group, 'right wall wooden cap', [3.12, 2.62, -.02], [.25, .13, 4.78], palette.wood);
   for (const x of [-2.63, 2.63]) {
-    b.box(b.group, `front cutaway wall ${x}`, [x, .43, 2.37], [.92, .86, .18], '#e5bbae');
+    b.texturedBox(b.group, `front cutaway wall ${x}`, [x, .43, 2.37], [.92, .86, .18], plaster('#e5bbae'));
     b.box(b.group, `front wall cap ${x}`, [x, .89, 2.37], [1.0, .1, .24], palette.wood);
   }
 }
 
 function addRug(b: RoomBuilder, name: string, x: number, z: number, width: number, depth: number, colors: readonly string[], pattern: 'floral' | 'stripe' | 'diamond' = 'floral'): void {
-  const mat = b.textureMaterial(`rug-${colors.join('-')}-${pattern}`, rugPaint(colors, pattern));
+  const mat = b.textureMaterial(`rug-${colors.join('-')}-${pattern}`, rugPaint(colors, pattern), .96, .028);
   b.plane(b.group, `${name} woven patterned rug`, [x, .062, z], width, depth, mat, [-Math.PI / 2, 0, 0]);
   b.box(b.group, `${name} rug fringe front`, [x, .064, z + depth / 2 - .035], [width * .86, .014, .13], colors[2]);
   b.box(b.group, `${name} rug fringe back`, [x, .064, z - depth / 2 + .035], [width * .86, .014, .13], colors[2]);
 }
 
-function addArt(b: RoomBuilder, x: number, y: number, z: number, width: number, height: number, id: string, kind: string, colors: readonly string[], hotspotId?: string): void {
+function addArt(b: RoomBuilder, x: number, y: number, z: number, width: number, height: number, id: string, kind: string, colors: readonly string[], hotspotId?: string): THREE.Group {
   const frame = b.groupAt(b.group, `${id} complete picture frame`, [x, y, z], hotspotId);
   b.box(frame, `${id} gilt frame`, [0, 0, 0], [width, height, .11], palette.gold, hotspotId, .55);
   b.box(frame, `${id} warm cream mount`, [0, 0, .067], [width - .16, height - .16, .035], palette.paper, hotspotId);
   const art = b.textureMaterial(`art-${kind}-${colors.join('-')}`, artPaint(kind, colors));
   b.plane(frame, `${id} hand-painted art`, [0, 0, .09], width - .25, height - .25, art, [0, 0, 0], hotspotId);
+  return frame;
+}
+
+function addSideWallArt(b: RoomBuilder, z: number, y: number, width: number, height: number, id: string, kind: string, colors: readonly string[]): void {
+  const frame = addArt(b, 0, 0, 0, width, height, id, kind, colors, 'photo-wall');
+  frame.position.set(-3.0, y, z);
+  frame.rotation.y = Math.PI / 2;
 }
 
 function addWindow(b: RoomBuilder, x: number, y: number, z: number, width: number, height: number, id?: string, night = false): void {
@@ -321,35 +618,87 @@ function addCurtains(b: RoomBuilder, x: number, y: number, z: number, width: num
   b.cylinder(b.group, 'brass curtain rod', [x, y + height / 2 + .14, z + .2], .035, .035, width + .56, palette.gold, undefined, 10).rotation.z = Math.PI / 2;
   for (const side of [-1, 1]) {
     const panelX = x + side * width * .39;
-    b.box(b.group, `rose curtain pleats ${side}`, [panelX, y, z + .19], [width * .24, height + .22, .13], side < 0 ? '#ad7480' : '#bc7c85');
-    for (let fold = -2; fold <= 2; fold += 1) b.box(b.group, `curtain fold ${side} ${fold}`, [panelX + fold * .055, y, z + .27], [.025, height + .16, .018], '#d79b99');
-    b.box(b.group, `curtain tie ${side}`, [panelX, y - .04, z + .3], [width * .25, .08, .16], palette.gold);
+    b.fabricBox(b.group, `rose curtain pleats ${side}`, [panelX, y, z + .19], [width * .24, height + .22, .13], side < 0 ? '#ad7480' : '#bc7c85');
+    for (let fold = -2; fold <= 2; fold += 1) b.fabricBox(b.group, `curtain fold ${side} ${fold}`, [panelX + fold * .055, y, z + .27], [.025, height + .16, .018], '#d79b99');
+    b.fabricBox(b.group, `curtain tie ${side}`, [panelX, y - .04, z + .3], [width * .25, .08, .16], '#d4b070');
   }
 }
 
-function addPlant(b: RoomBuilder, x: number, z: number, kind: 'broad' | 'flowers' | 'tall' = 'broad', hotspotId?: string): void {
-  const plant = b.groupAt(b.group, `${kind} potted plant`, [x, 0, z], hotspotId);
+function createLeafGeometry(length: number, width: number): THREE.BufferGeometry {
+  const rows = 14;
+  const columns = 6;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const t = row / rows;
+    const halfWidth = Math.sin(t * Math.PI) * width * (.72 + .28 * (1 - t));
+    for (let column = 0; column <= columns; column += 1) {
+      const across = column / columns * 2 - 1;
+      const ridge = (1 - across * across) * Math.sin(t * Math.PI) * .065;
+      positions.push(across * halfWidth, t * length, ridge);
+      uvs.push(column / columns, t);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const a = row * (columns + 1) + column;
+      const b = a + 1;
+      const c = a + columns + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addPlant(b: RoomBuilder, x: number, z: number, kind: 'broad' | 'flowers' | 'tall' = 'broad', hotspotId?: string, baseY = 0): void {
+  const plant = b.groupAt(b.group, `${kind} potted plant`, [x, baseY, z], hotspotId);
+  if (baseY > 0) plant.scale.setScalar(.52);
   b.cylinder(plant, 'tapered terracotta planter', [0, .29, 0], .28, .19, .46, palette.terracotta, hotspotId, 10);
   b.cylinder(plant, 'pot lip', [0, .51, 0], .3, .3, .08, '#d48d70', hotspotId, 12);
   b.cylinder(plant, 'dark potting soil', [0, .56, 0], .23, .23, .035, '#51403a', hotspotId, 10);
   if (kind === 'flowers') {
-    for (let i = 0; i < 3; i += 1) {
-      const a = i * Math.PI * .72, fx = Math.cos(a) * .2, fz = Math.sin(a) * .2, fy = 1.02 + (i % 2) * .12;
-      b.cylinder(plant, `flower green stem ${i}`, [fx * .6, .79, fz * .6], .014, .014, .52, palette.deepGreen, hotspotId, 6);
-      b.sphere(plant, `flower head ${i}`, [fx, fy, fz], .12, i % 2 ? '#e7a99e' : '#f1d79a', [.95, .72, .8], hotspotId);
-      b.sphere(plant, `flower center ${i}`, [fx, fy + .01, fz], .043, palette.gold, [.9, .65, .9], hotspotId);
+    const bloomColors = ['#e7a0a5', '#f1d79a', '#f5c6ad', '#f2e8cc', '#d98996'];
+    for (let i = 0; i < 5; i += 1) {
+      const a = i * 2.399, fx = Math.cos(a) * (.12 + (i % 2) * .09), fz = Math.sin(a) * (.12 + (i % 2) * .09), fy = 1.01 + (i % 3) * .11;
+      b.cylinder(plant, `flower green stem ${i}`, [fx * .55, .79, fz * .55], .012, .014, .5 + (i % 2) * .08, palette.deepGreen, hotspotId, 6);
+      b.leaf(plant, `flower stem leaf ${i}-a`, [fx - .09, .83, fz], .23, .09, palette.lightGreen, [.04, a, -.48], hotspotId);
+      b.leaf(plant, `flower stem leaf ${i}-b`, [fx + .02, .91, fz - .04], .2, .075, palette.green, [-.04, a + 1.1, .38], hotspotId);
+      for (let petal = 0; petal < 6; petal += 1) {
+        const angle = petal * Math.PI / 3;
+        const bloom = b.sphere(plant, `flower petal ${i}-${petal}`, [fx + Math.cos(angle) * .073, fy, fz + Math.sin(angle) * .073], .075, bloomColors[i % bloomColors.length], [.96, .5, .72], hotspotId);
+        bloom.rotation.y = -angle;
+      }
+      b.sphere(plant, `flower center ${i}`, [fx, fy + .015, fz], .04, '#e3b95f', [.9, .65, .9], hotspotId);
     }
   } else {
     const tall = kind === 'tall';
     const height = tall ? 2.05 : 1.12;
     b.cylinder(plant, 'woody plant stem', [0, .58 + height * .42, 0], .035, .045, height * .84, palette.darkWood, hotspotId, 7);
-    const count = tall ? 17 : 9;
+    const count = tall ? 32 : 28;
     for (let i = 0; i < count; i += 1) {
-      const angle = i * 2.399, level = .68 + (i % (tall ? 6 : 4)) * (tall ? .27 : .2);
-      const spread = (tall ? .38 : .28) * (1 - Math.max(0, level - 1.2) * .2);
-      const leaf = b.sphere(plant, `pointed foliage ${i}`, [Math.cos(angle) * spread, level, Math.sin(angle) * spread], tall ? .27 : .23, i % 3 ? palette.green : palette.lightGreen, [.62, 1.5, .45], hotspotId);
-      leaf.rotation.z = Math.cos(angle) * .42;
-      leaf.rotation.x = Math.sin(angle) * .4;
+      const angle = i * 2.399;
+      const level = .64 + (i % (tall ? 9 : 7)) * (tall ? .18 : .095);
+      const length = (tall ? .59 : .43) + (i % 4) * .065;
+      const lean = .34 + (i % 5) * .13;
+      const spread = .12 + (i % 4) * .045;
+      const color = i % 5 === 0 ? '#9dae79' : i % 4 === 0 ? '#829a70' : i % 3 === 0 ? '#91a17a' : palette.green;
+      b.leaf(
+        plant,
+        `pointed veined foliage ${i}`,
+        [Math.cos(angle) * spread, level, Math.sin(angle) * spread],
+        length,
+        tall ? .24 : .29,
+        color,
+        [Math.sin(angle) * .12, angle, -lean],
+        hotspotId
+      );
     }
   }
 }
@@ -373,31 +722,71 @@ function addShelf(b: RoomBuilder, x: number, y: number, z: number, width: number
   b.box(b.group, 'floating shelf plank', [x, y, z], [width, .12, .42], palette.wood);
   b.box(b.group, 'floating shelf underside trim', [x, y - .07, z + .02], [width, .045, .44], palette.darkWood);
   addBooks(b, x - width * .34, y + .07, z - .03, 4);
-  addPlant(b, x + width * .33, z, 'flowers');
+  addPlant(b, x + width * .33, z, 'broad', undefined, y + .06);
   if (levels > 1) addShelf(b, x, y + .77, z, width, levels - 1);
 }
 
-function addLamp(b: RoomBuilder, x: number, z: number, hotspotId: string, on: boolean, kind: 'table' | 'floor' = 'table'): THREE.PointLight {
+function addLamp(
+  b: RoomBuilder,
+  x: number,
+  z: number,
+  hotspotId: string,
+  on: boolean,
+  kind: 'table' | 'floor' = 'table',
+  fixtureId?: string
+): THREE.PointLight {
   let shade: THREE.Mesh;
   if (kind === 'floor') {
     b.cylinder(b.group, `${hotspotId} heavy lamp foot`, [x, .17, z], .33, .35, .12, palette.darkWood, hotspotId);
     b.cylinder(b.group, `${hotspotId} tall brass stem`, [x, 1.04, z], .035, .035, 1.72, palette.gold, hotspotId, 8);
-    shade = b.cylinder(b.group, `${hotspotId} broad linen shade`, [x, 1.92, z], .25, .48, .48, palette.cream, hotspotId, 12);
+    shade = b.pleatedShade(b.group, `${hotspotId} broad linen shade`, [x, 1.92, z], .25, .48, .48, '#f1e5d1', hotspotId);
   } else {
     b.cylinder(b.group, `${hotspotId} lamp base`, [x, 1.2, z], .15, .19, .1, palette.gold, hotspotId);
     b.cylinder(b.group, `${hotspotId} lamp stem`, [x, 1.4, z], .027, .032, .32, palette.darkWood, hotspotId, 8);
-    shade = b.cylinder(b.group, `${hotspotId} pleated linen shade`, [x, 1.62, z], .17, .29, .31, palette.cream, hotspotId, 12);
+    shade = b.pleatedShade(b.group, `${hotspotId} pleated linen shade`, [x, 1.62, z], .17, .29, .31, '#f1e5d1', hotspotId);
   }
+  const shadeY = kind === 'floor' ? 1.92 : 1.62;
+  const shadeHeight = kind === 'floor' ? .48 : .31;
+  const bottomRadius = kind === 'floor' ? .48 : .29;
+  const topRadius = kind === 'floor' ? .25 : .17;
+  const trim = b.material('#d5b979', .48, '#6e4d23', .08);
+  const lowerRim = new THREE.Mesh(new THREE.TorusGeometry(bottomRadius, .018, 6, 48), trim);
+  lowerRim.name = `${hotspotId} brass shade lower rim`;
+  lowerRim.position.set(x, shadeY - shadeHeight / 2, z);
+  lowerRim.rotation.x = Math.PI / 2;
+  b.group.add(lowerRim);
+  const upperRim = new THREE.Mesh(new THREE.TorusGeometry(topRadius, .012, 5, 40), trim);
+  upperRim.name = `${hotspotId} brass shade upper rim`;
+  upperRim.position.set(x, shadeY + shadeHeight / 2, z);
+  upperRim.rotation.x = Math.PI / 2;
+  b.group.add(upperRim);
+  const bulb = b.sphere(b.group, `${hotspotId} glowing bulb inside linen shade`, [x, kind === 'floor' ? 1.78 : 1.58, z], .085, '#ffe5b3', [.82, 1.14, .82], hotspotId, .36);
+  const bulbMaterial = (bulb.material as THREE.MeshStandardMaterial).clone();
+  bulbMaterial.emissive.set('#ffb64f');
+  bulbMaterial.emissiveIntensity = on ? .8 : .03;
+  bulb.material = bulbMaterial;
   const shadeMaterial = (shade.material as THREE.MeshStandardMaterial).clone();
-  shadeMaterial.emissive.set('#ffd596');
-  shadeMaterial.emissiveIntensity = on ? .78 : .04;
+  shadeMaterial.emissive.set('#ffbf68');
+  shadeMaterial.emissiveIntensity = on ? .2 : .015;
+  shadeMaterial.color.set(on ? '#f1e5d1' : '#8a745d');
   shade.material = shadeMaterial;
-  const point = new THREE.PointLight('#ffd596', on ? (kind === 'floor' ? 1.4 : .72) : .08, kind === 'floor' ? 5.5 : 3.2, 2);
+  const point = new THREE.PointLight('#ffd596', on ? (kind === 'floor' ? 4.2 : 2.4) : .08, kind === 'floor' ? 5.5 : 3.2, 2);
   point.name = hotspotId;
   point.position.set(x, kind === 'floor' ? 1.72 : 1.62, z);
   point.userData['emissiveObject'] = shadeMaterial;
-  point.userData['onEmissiveIntensity'] = .78;
-  point.userData['offEmissiveIntensity'] = .04;
+  point.userData['bulbMaterial'] = bulbMaterial;
+  point.userData['bulbOnEmissiveIntensity'] = .8;
+  point.userData['bulbOffEmissiveIntensity'] = .03;
+  point.userData['onEmissiveIntensity'] = .2;
+  point.userData['offEmissiveIntensity'] = .015;
+  point.userData['onColor'] = '#f1e5d1';
+  point.userData['offColor'] = '#8a745d';
+  if (fixtureId) {
+    point.userData['fixtureId'] = fixtureId;
+    point.userData['defaultOn'] = on;
+    point.userData['onIntensity'] = kind === 'floor' ? 4.2 : 2.4;
+    point.userData['offIntensity'] = .08;
+  }
   b.group.add(point);
   return point;
 }
@@ -417,27 +806,28 @@ function addTable(b: RoomBuilder, x: number, z: number, width: number, depth: nu
 function addChair(b: RoomBuilder, x: number, z: number, upholstery: string, hotspotId?: string, wicker = false): void {
   const backZ = z - .37;
   b.box(b.group, 'chair seat frame', [x, .68, z], [.82, .2, .82], palette.darkWood, hotspotId);
-  b.box(b.group, 'upholstered chair cushion', [x, .81, z + .02], [.74, .16, .72], upholstery, hotspotId);
-  b.box(b.group, 'chair back cushion', [x, 1.31, backZ], [.78, 1.04, .19], wicker ? '#a87954' : upholstery, hotspotId);
+  b.fabricBox(b.group, 'upholstered chair cushion', [x, .81, z + .02], [.74, .16, .72], upholstery, hotspotId);
+  if (wicker) b.box(b.group, 'chair back cushion', [x, 1.31, backZ], [.78, 1.04, .19], '#a87954', hotspotId);
+  else b.fabricBox(b.group, 'chair back cushion', [x, 1.31, backZ], [.78, 1.04, .19], upholstery, hotspotId);
   if (wicker) for (let i = -3; i <= 3; i += 1) b.box(b.group, `woven back strand ${i}`, [x + i * .1, 1.31, backZ + .11], [.025, .95, .025], '#d0a77d', hotspotId);
   for (const dx of [-.34, .34]) {
     b.box(b.group, 'chair wooden front leg', [x + dx, .36, z + .32], [.09, .66, .09], palette.darkWood, hotspotId);
     b.box(b.group, 'chair wooden back post', [x + dx, .91, backZ], [.09, 1.55, .1], palette.darkWood, hotspotId);
     b.box(b.group, 'chair curved arm', [x + dx * 1.13, 1.02, z], [.13, .12, .62], palette.lightWood, hotspotId);
   }
-  if (!wicker) b.box(b.group, 'chair decorative lumbar pillow', [x, 1.24, z - .24], [.46, .36, .13], palette.paleRose, hotspotId);
+  if (!wicker) b.fabricBox(b.group, 'chair decorative lumbar pillow', [x, 1.24, z - .24], [.46, .36, .13], palette.paleRose, hotspotId);
 }
 
-function addPillow(b: RoomBuilder, x: number, y: number, z: number, color: string, hotspotId?: string, heart = false): void {
-  b.fabricBox(b.group, heart ? 'flower-shaped accent cushion' : 'soft woven pillow', [x, y, z], [.74, .23, .56], color, hotspotId);
-  b.box(b.group, 'pillow seam top', [x, y + .122, z], [.56, .012, .016], '#f3e2d3', hotspotId);
+function addPillow(b: RoomBuilder, x: number, y: number, z: number, color: string, hotspotId?: string, heart = false, parent: THREE.Object3D = b.group): void {
+  b.fabricBox(parent, heart ? 'flower-shaped accent cushion' : 'soft woven pillow', [x, y, z], [.74, .23, .56], color, hotspotId);
+  b.box(parent, 'pillow seam top', [x, y + .122, z], [.56, .012, .016], '#f3e2d3', hotspotId);
   if (heart) {
     for (let petal = 0; petal < 6; petal += 1) {
       const angle = petal * Math.PI / 3;
-      const flower = b.sphere(b.group, `flower pillow petal ${petal + 1}`, [x + Math.cos(angle) * .13, y + .18, z + .05 + Math.sin(angle) * .13], .11, '#d98f97', [.92, .42, .72], hotspotId);
+      const flower = b.sphere(parent, `flower pillow petal ${petal + 1}`, [x + Math.cos(angle) * .13, y + .18, z + .05 + Math.sin(angle) * .13], .11, '#d98f97', [.92, .42, .72], hotspotId);
       flower.rotation.y = -angle;
     }
-    b.sphere(b.group, 'flower pillow golden center', [x, y + .205, z + .05], .07, '#e7c08a', [.9, .48, .9], hotspotId);
+    b.sphere(parent, 'flower pillow golden center', [x, y + .205, z + .05], .07, '#e7c08a', [.9, .48, .9], hotspotId);
   }
 }
 
@@ -585,43 +975,55 @@ function addFlowerCluster(b: RoomBuilder, base: XYZ, seed: number): void {
 }
 
 function addSofa(b: RoomBuilder, x: number, z: number): void {
-  b.box(b.group, 'sofa dark wooden underframe', [x, .37, z], [2.72, .37, .98], palette.darkWood, 'sofa');
-  b.box(b.group, 'plum upholstered sofa base', [x, .64, z], [2.65, .46, .98], '#8c5968', 'sofa');
-  b.box(b.group, 'overstuffed sofa back', [x, 1.15, z - .43], [2.68, 1.05, .3], '#925d6b', 'sofa');
-  for (const side of [-1, 1]) b.box(b.group, `rolled sofa arm ${side}`, [x + side * 1.24, .89, z], [.3, .82, 1.03], '#a56c76', 'sofa');
+  const sofa = b.groupAt(b.group, 'living sofa with rounded upholstery', [x, 0, z], 'sofa');
+  sofa.rotation.y = Math.PI / 2;
+  b.box(sofa, 'sofa dark wooden underframe', [0, .37, 0], [2.72, .37, .98], palette.darkWood, 'sofa');
+  b.fabricBox(sofa, 'plum upholstered sofa base', [0, .64, 0], [2.65, .46, .98], '#a56673', 'sofa');
+  b.fabricBox(sofa, 'overstuffed sofa back support', [0, 1.15, -.43], [2.68, 1.05, .3], '#aa6d79', 'sofa');
   for (let i = 0; i < 3; i += 1) {
-    b.box(b.group, `separate sofa seat cushion ${i}`, [x - .83 + i * .83, .91, z + .02], [.78, .17, .7], i % 2 ? '#e4b6a4' : '#d29a97', 'sofa');
-    addPillow(b, x - .88 + i * .82, 1.39, z - .18, i === 1 ? '#ecd6bb' : '#c98c91', 'sofa', i === 1);
+    b.fabricBox(sofa, `plump segmented sofa back cushion ${i}`, [-.82 + i * .82, 1.23, -.23], [.79, .82, .34], i === 1 ? '#c4888c' : '#b87883', 'sofa');
   }
-  b.box(b.group, 'draped knitted sofa throw', [x + .87, 1.14, z + .08], [.58, .55, .42], '#dcc08e', 'sofa');
-  for (let i = 0; i < 5; i += 1) b.box(b.group, `sofa throw knit line ${i}`, [x + .65 + i * .1, 1.14, z + .3], [.018, .5, .02], '#f2ddb3', 'sofa');
+  for (const side of [-1, 1]) b.fabricBox(sofa, `rolled sofa arm ${side}`, [side * 1.24, .89, 0], [.3, .82, 1.03], '#b77b83', 'sofa');
+  for (let i = 0; i < 3; i += 1) {
+    b.fabricBox(sofa, `separate sofa seat cushion ${i}`, [-.83 + i * .83, .91, .02], [.78, .17, .7], i % 2 ? '#e4b6a4' : '#d29a97', 'sofa');
+    addPillow(b, -.88 + i * .82, 1.39, -.18, i === 1 ? '#ecd6bb' : '#c98c91', 'sofa', i === 1, sofa);
+  }
+  b.drapedThrow(sofa, 'cream knitted sofa throw draped over the arm', [.87, 1.35, .06], .64, 1.1, .78, '#dcc08e', 'sofa');
 }
 
 function addLiving(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   addShell(b, '#d5b69c');
-  addRug(b, 'living room', .1, .72, 3.9, 2.45, ['#b57473', '#e8c5a5', '#f3dfbd']);
-  addArt(b, -2.43, 2.52, -2.26, .5, .7, 'small pressed flower picture', 'botanical', ['#d7c9a9', '#536d5e', '#d08876', '#e5c382'], 'photo-wall');
-  addArt(b, -1.67, 2.55, -2.26, .62, .88, 'small sunset hills picture', 'landscape', ['#edd5b7', '#d99977', '#647987', '#879b79'], 'photo-wall');
-  addArt(b, -.48, 2.58, -2.26, .9, 1.12, 'large pale rose flower picture', 'botanical', ['#e3d2c5', '#607f6a', '#c87e87', '#e8b86b'], 'photo-wall');
-  addArt(b, .83, 2.55, -2.26, .62, .88, 'right landscape picture', 'landscape', ['#e9d9c1', '#d6a582', '#5e7280', '#7b9278'], 'photo-wall');
-  addArt(b, 1.83, 2.52, -2.26, .5, .7, 'right botanical picture', 'botanical', ['#e7d8c6', '#5b7766', '#c78981', '#e4bd7a'], 'photo-wall');
-  addSofa(b, -.52, -.83);
-  addTable(b, .28, .77, 1.72, 1.06, .66, palette.lightWood);
-  b.box(b.group, 'record player walnut plinth on coffee table', [.3, .82, .69], [1.06, .16, .77], palette.wood, 'record-player');
-  b.box(b.group, 'record player cream control panel', [.3, .91, .69], [.94, .025, .64], '#dec8aa', 'record-player');
-  b.cylinder(b.group, 'black vinyl record on coffee table', [.17, .94, .67], .31, .31, .022, '#242632', 'record-player', 28);
-  b.cylinder(b.group, 'record center label', [.17, .956, .67], .09, .09, .018, '#d59b85', 'record-player', 18);
-  b.cylinder(b.group, 'turntable spindle', [.17, .972, .67], .025, .025, .035, palette.gold, 'record-player', 10);
-  b.box(b.group, 'turntable tonearm', [.49, .98, .53], [.4, .025, .025], palette.gold, 'record-player').rotation.y = -.52;
-  b.sphere(b.group, 'turntable stylus', [.35, .99, .57], .04, palette.cream, [.8, .5, .8], 'record-player');
-  b.box(b.group, 'open record player lid', [.3, 1.18, .22], [1.08, .025, .58], '#b77d72', 'record-player').rotation.x = -.72;
-  b.cylinder(b.group, 'porcelain teacup beside player', [.88, .87, 1.02], .12, .14, .18, palette.paper, undefined, 14);
-  b.cylinder(b.group, 'tea inside coffee-table cup', [.88, .969, 1.02], .1, .1, .012, '#8a5b4a', undefined, 14);
-  addBooks(b, -.34, .75, 1.02, 2, true);
-  const coffeeCandle = b.cylinder(b.group, 'coffee-table candle glass', [-.34, .86, .43], .11, .13, .19, '#efe2cc', undefined, 14);
+  addRug(b, 'living room', -.3, .1, 4.9, 4.3, ['#b57473', '#e8c5a5', '#f3dfbd']);
+  b.softShadow(b.group, 'living sofa contact shadow', -2.45, -1.2, 1.48, 3.25);
+  b.softShadow(b.group, 'living coffee-table contact shadow', -.72, -.3, 2.22, 1.62, .42);
+  b.softShadow(b.group, 'living chair contact shadow', 2.12, .68, 1.42, 1.5, .4);
+  b.softShadow(b.group, 'living pouf contact shadow', -1.18, 1.57, 1.38, 1.18, .42);
+  b.softShadow(b.group, 'living console contact shadow', 2.42, -.99, 1.5, 1.08, .38);
+  addSideWallArt(b, -2.04, 2.66, .48, .68, 'small pressed flower picture', 'botanical', ['#d7c9a9', '#536d5e', '#d08876', '#e5c382']);
+  addSideWallArt(b, -1.46, 2.66, .58, .84, 'small sunset hills picture', 'landscape', ['#edd5b7', '#d99977', '#647987', '#879b79']);
+  addSideWallArt(b, -.82, 2.68, .84, 1.1, 'large pale rose flower picture', 'botanical', ['#e3d2c5', '#607f6a', '#c87e87', '#e8b86b']);
+  addSideWallArt(b, .28, 2.92, .54, .76, 'right landscape picture', 'landscape', ['#e9d9c1', '#d6a582', '#5e7280', '#7b9278']);
+  addSideWallArt(b, 1.12, 2.72, .46, .64, 'right botanical picture', 'botanical', ['#e7d8c6', '#5b7766', '#c78981', '#e4bd7a']);
+  const balconyView = b.unlitTextureMaterial('living-balcony-city-view', citySkyPaint);
+  b.plane(b.group, 'dusk skyline through living-room balcony doors', [1.65, 1.38, -2.62], 1.72, 2.34, balconyView);
+  addSofa(b, -2.45, -1.2);
+  addTable(b, -.72, -.3, 1.72, 1.06, .66, palette.lightWood);
+  b.box(b.group, 'record player walnut plinth on coffee table', [-.7, .82, -.38], [1.06, .16, .77], palette.wood, 'record-player');
+  b.box(b.group, 'record player cream control panel', [-.7, .91, -.38], [.94, .025, .64], '#dec8aa', 'record-player');
+  b.cylinder(b.group, 'black vinyl record on coffee table', [-.83, .94, -.4], .31, .31, .022, '#242632', 'record-player', 28);
+  b.cylinder(b.group, 'record center label', [-.83, .956, -.4], .09, .09, .018, '#d59b85', 'record-player', 18);
+  b.cylinder(b.group, 'turntable spindle', [-.83, .972, -.4], .025, .025, .035, palette.gold, 'record-player', 10);
+  b.box(b.group, 'turntable tonearm', [-.51, .98, -.54], [.4, .025, .025], palette.gold, 'record-player').rotation.y = -.52;
+  b.sphere(b.group, 'turntable stylus', [-.65, .99, -.5], .04, palette.cream, [.8, .5, .8], 'record-player');
+  b.box(b.group, 'open record player lid', [-.7, 1.18, -.85], [1.08, .025, .58], '#b77d72', 'record-player').rotation.x = -.72;
+  b.cylinder(b.group, 'porcelain teacup beside player', [-.12, .87, -.05], .12, .14, .18, palette.paper, undefined, 14);
+  b.cylinder(b.group, 'tea inside coffee-table cup', [-.12, .969, -.05], .1, .1, .012, '#8a5b4a', undefined, 14);
+  addBooks(b, -1.34, .75, -.05, 2, true);
+  const coffeeCandle = b.cylinder(b.group, 'coffee-table candle glass', [-1.34, .86, -.64], .11, .13, .19, '#efe2cc', undefined, 14);
   const coffeeCandleMaterial = coffeeCandle.material as THREE.MeshStandardMaterial;
   coffeeCandleMaterial.emissive.set('#d77935'); coffeeCandleMaterial.emissiveIntensity = .32;
-  const coffeeFlame = new THREE.PointLight('#ffc47d', .16, 1.35, 2); coffeeFlame.name = 'LIV-C02-coffee-candle'; coffeeFlame.position.set(-.34, .99, .43); b.group.add(coffeeFlame);
+  const coffeeFlame = new THREE.PointLight('#ffc47d', .16, 1.35, 2); coffeeFlame.name = 'LIV-C02-coffee-candle'; coffeeFlame.position.set(-1.34, .99, -.64); b.group.add(coffeeFlame);
+  addTable(b, -2.05, .18, .62, .58, .66, palette.lightWood, true);
   const sideCandle = b.cylinder(b.group, 'side-table candle glass', [-1.92, .9, .18], .12, .14, .22, '#f0e4d0', undefined, 14);
   const sideCandleMaterial = sideCandle.material as THREE.MeshStandardMaterial;
   sideCandleMaterial.emissive.set('#d77935'); sideCandleMaterial.emissiveIntensity = .3;
@@ -629,25 +1031,36 @@ function addLiving(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   for (let y of [.4, .85]) b.box(b.group, `console shelf at ${y}`, [2.15, y, -.55], [1.2, .075, .56], palette.darkWood);
   addBooks(b, 1.7, .34, -.52, 4);
   addPlant(b, 2.65, -1.28, 'broad');
-  addChair(b, 2.12, .68, '#778f83', undefined, false);
+  addPlant(b, -2.58, .96, 'broad');
+  addChair(b, 2.12, .68, '#c0ac93', undefined, false);
   addPillow(b, 2.12, 1.52, .33, '#e6c19f');
-  addLamp(b, 2.58, -.25, 'living-floor-lamp', true, 'floor');
+  const floorLamp = addLamp(b, 2.58, -.25, 'living-floor-lamp', true, 'floor', 'LIV-L01');
+  floorLamp.userData['glowObjects'] = [
+    b.softLightPool(b.group, 'LIV-L01 warm wall wash', [2.2, 2.0, -2.36], 2.2, 2.35, '#f4ad68', [0, 0, 0], 'LIV-L01'),
+    b.softLightPool(b.group, 'LIV-L01 warm floor pool', [2.34, .079, -.26], 2.2, 1.72, '#f4ad68', [-Math.PI / 2, 0, 0], 'LIV-L01')
+  ];
   b.fabricBox(b.group, 'rose throw over the reading chair arm', [2.47, 1.25, .88], [.35, .68, .44], '#c9878a');
   for (let i = 0; i < 4; i += 1) b.box(b.group, `chair throw fringe ${i}`, [2.35 + i * .08, .9, 1.08], [.025, .18, .025], '#edc2b5');
-  b.fabricCylinder(b.group, 'round rose knitted floor pouf', [-1.18, .32, 1.57], .46, .5, .46, '#b97078');
-  b.fabricSphere(b.group, 'pouf soft woven domed top', [-1.18, .53, 1.57], .43, '#c27b82', [1, .3, 1]);
+  b.fabricCylinder(b.group, 'round rose knitted floor pouf', [-1.18, .32, 1.57], .46, .5, .46, '#c77c83');
+  b.fabricSphere(b.group, 'pouf soft woven domed top', [-1.18, .53, 1.57], .43, '#d18b8d', [1, .3, 1]);
   b.box(b.group, 'right-side console with framed snapshot', [2.42, .65, -.99], [1.16, .92, .58], palette.wood);
   b.box(b.group, 'right-side console top', [2.42, 1.13, -.99], [1.28, .12, .68], palette.lightWood);
   addArt(b, 2.12, 1.54, -1.14, .38, .46, 'small portrait on console', 'botanical', ['#f2ddc5', '#829984', '#d18380', '#e3bf72']);
-  addLamp(b, 2.62, -1.12, 'living-console-lamp', true, 'table');
-  addShelf(b, 2.72, 1.52, -1.98, .78, 3);
-  anchors.set('photo-wall', new THREE.Vector3(-.3, 2.58, -2.1));
-  anchors.set('sofa', new THREE.Vector3(-.52, 1.34, -.2));
-  anchors.set('record-player', new THREE.Vector3(.3, 1.04, .69));
+  const consoleLamp = addLamp(b, 2.62, -1.12, 'living-console-lamp', true, 'table', 'LIV-L02');
+  consoleLamp.userData['glowObjects'] = [
+    b.softLightPool(b.group, 'LIV-L02 console wall glow', [2.35, 1.72, -2.36], 1.5, 1.7, '#ffc57b', [0, 0, 0], 'LIV-L02'),
+    b.softLightPool(b.group, 'LIV-L02 console floor glow', [2.42, .079, -1.0], 1.55, 1.28, '#ffc57b', [-Math.PI / 2, 0, 0], 'LIV-L02')
+  ];
+  addShelf(b, 1.18, 2.2, -2.11, 1.72, 2);
+  anchors.set('photo-wall', new THREE.Vector3(-2.9, 2.68, -.82));
+  anchors.set('sofa', new THREE.Vector3(-2.45, 1.34, -1.2));
+  anchors.set('record-player', new THREE.Vector3(-.7, 1.04, -.38));
 }
 
 function addKitchen(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   addShell(b, '#d7c29d');
+  b.softShadow(b.group, 'kitchen table contact shadow', .92, 1.23, 2.28, 1.62, .4);
+  b.softShadow(b.group, 'kitchen cabinet contact shadow', .05, -1.72, 4.9, 1.14, .34);
   // Long rear run and a shorter return make a proper L-shaped kitchen.
   b.box(b.group, 'rear oak lower cabinets', [.05, .68, -1.78], [4.82, .92, .86], '#c58f6e');
   b.box(b.group, 'rear stone countertop', [.05, 1.2, -1.64], [4.95, .14, 1.02], '#f1e1c9');
@@ -689,10 +1102,36 @@ function addKitchen(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   b.box(b.group, 'extractor vent chimney', [.15, 3.02, -2.25], [.54, .52, .32], '#d7c9b6');
   // Rose pendant is a distinct main fixture above the breakfast table.
   b.cylinder(b.group, 'rose pendant ceiling canopy', [.92, 3.08, .58], .12, .14, .08, palette.gold, undefined, 12);
-  b.cylinder(b.group, 'rose pendant fabric shade', [.92, 2.66, .58], .18, .42, .48, '#d98c91', undefined, 16);
-  b.sphere(b.group, 'rose pendant glowing bulb', [.92, 2.38, .58], .085, '#ffe0a4', [.9, .9, .9], undefined, .4);
-  const pendantLight = new THREE.PointLight('#ffd79c', .68, 5, 2);
-  pendantLight.name = 'KIT-L01-rose-pendant'; pendantLight.position.set(.92, 2.34, .58); b.group.add(pendantLight);
+  b.cylinder(b.group, 'rose pendant fabric cord', [.92, 2.91, .58], .014, .014, .27, '#9a795e', undefined, 8);
+  const pendantShade = b.pleatedShade(b.group, 'rose pleated linen pendant shade', [.92, 2.66, .58], .18, .42, .48, '#d98c91');
+  const pendantShadeMaterial = (pendantShade.material as THREE.MeshStandardMaterial).clone();
+  pendantShadeMaterial.emissive.set('#f5a968');
+  pendantShadeMaterial.emissiveIntensity = .15;
+  pendantShade.material = pendantShadeMaterial;
+  const pendantLight = new THREE.PointLight('#ffd79c', 3.2, 5, 2);
+  const pendantBulb = b.sphere(b.group, 'KIT-L01-rose-pendant-glowing-bulb', [.92, 2.38, .58], .085, '#ffe0a4', [.9, .9, .9], undefined, .4);
+  const pendantBulbMaterial = (pendantBulb.material as THREE.MeshStandardMaterial).clone();
+  pendantBulbMaterial.emissive.set('#ffc05d');
+  pendantBulbMaterial.emissiveIntensity = .92;
+  pendantBulbMaterial.color.set('#ffe0a4');
+  pendantBulb.material = pendantBulbMaterial;
+  pendantLight.name = 'KIT-L01-rose-pendant'; pendantLight.position.set(.92, 2.34, .58);
+  pendantLight.userData['fixtureId'] = 'KIT-L01';
+  pendantLight.userData['emissiveObject'] = pendantBulbMaterial;
+  pendantLight.userData['secondaryEmissiveObject'] = pendantShadeMaterial;
+  pendantLight.userData['secondaryOnEmissiveIntensity'] = .15;
+  pendantLight.userData['secondaryOffEmissiveIntensity'] = .01;
+  pendantLight.userData['onIntensity'] = 3.2;
+  pendantLight.userData['offIntensity'] = .025;
+  pendantLight.userData['onEmissiveIntensity'] = .92;
+  pendantLight.userData['offEmissiveIntensity'] = .035;
+  pendantLight.userData['onColor'] = '#ffe0a4';
+  pendantLight.userData['offColor'] = '#87714d';
+  pendantLight.userData['glowObjects'] = [
+    b.softLightPool(b.group, 'KIT-L01 warm dining floor pool', [.92, .079, .68], 2.2, 1.86, '#f6c274', [-Math.PI / 2, 0, 0], 'KIT-L01'),
+    b.softLightPool(b.group, 'KIT-L01 warm backsplash glow', [.82, 1.9, -2.17], 1.75, 1.36, '#f5c77e', [0, 0, 0], 'KIT-L01')
+  ];
+  b.group.add(pendantLight);
   b.box(b.group, 'hanging utensil rail', [1.34, 2.04, -2.06], [1.12, .07, .08], palette.darkWood);
   for (let i = 0; i < 4; i += 1) {
     const x = .95 + i * .27;
@@ -742,22 +1181,39 @@ function addDeskLamp(b: RoomBuilder, x: number, z: number, id: string, on: boole
   b.cylinder(b.group, 'brass desk lamp weighted foot', [x, 1.18, z], .2, .28, .08, palette.gold, id, 16);
   const lower = b.cylinder(b.group, 'desk lamp articulated lower arm', [x - .06, 1.38, z], .035, .035, .42, palette.gold, id, 8); lower.rotation.z = -.42;
   const upper = b.cylinder(b.group, 'desk lamp upper arm', [x - .25, 1.68, z], .03, .03, .4, palette.darkWood, id, 8); upper.rotation.z = .66;
-  const shade = b.cylinder(b.group, 'enamel desk lamp shade', [x - .37, 1.88, z], .19, .29, .26, '#e4bd78', id, 12);
+  const shade = b.pleatedShade(b.group, 'enamel desk lamp shade', [x - .37, 1.88, z], .19, .29, .26, '#e4bd78', id);
   shade.rotation.z = .5;
+  const bulb = b.sphere(b.group, 'STU-L01 glowing bulb inside shade', [x - .32, 1.76, z + .04], .07, '#ffe3aa', [.9, 1.2, .9], id, .36);
+  const bulbMaterial = (bulb.material as THREE.MeshStandardMaterial).clone();
+  bulbMaterial.emissive.set('#ffb550');
+  bulbMaterial.emissiveIntensity = on ? .8 : .03;
+  bulb.material = bulbMaterial;
   const shadeMaterial = (shade.material as THREE.MeshStandardMaterial).clone();
   shadeMaterial.emissive.set('#ffd596');
-  shadeMaterial.emissiveIntensity = on ? .78 : .04;
+  shadeMaterial.emissiveIntensity = on ? .2 : .015;
+  shadeMaterial.color.set(on ? '#e4bd78' : '#87704b');
   shade.material = shadeMaterial;
-  const light = new THREE.PointLight('#ffe0a7', on ? 1.65 : .06, 4.2, 2);
+  const light = new THREE.PointLight('#ffe0a7', on ? 6.2 : .06, 4.2, 2);
   light.name = 'desk-lamp'; light.position.set(x - .34, 1.76, z + .04); b.group.add(light);
+  light.userData['fixtureId'] = 'STU-L01';
+  light.userData['defaultOn'] = on;
+  light.userData['onIntensity'] = 6.2;
+  light.userData['offIntensity'] = .06;
   light.userData['emissiveObject'] = shadeMaterial;
-  light.userData['onEmissiveIntensity'] = .78;
-  light.userData['offEmissiveIntensity'] = .04;
+  light.userData['bulbMaterial'] = bulbMaterial;
+  light.userData['bulbOnEmissiveIntensity'] = .8;
+  light.userData['bulbOffEmissiveIntensity'] = .03;
+  light.userData['onEmissiveIntensity'] = .2;
+  light.userData['offEmissiveIntensity'] = .015;
+  light.userData['onColor'] = '#e4bd78';
+  light.userData['offColor'] = '#87704b';
   return light;
 }
 
 function addStudy(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn: boolean): THREE.PointLight {
   addShell(b, '#bfae91');
+  b.softShadow(b.group, 'study desk contact shadow', .66, -.62, 3.18, 1.42, .42);
+  b.softShadow(b.group, 'study reading chair contact shadow', -2.12, .94, 1.34, 1.42, .38);
   addRug(b, 'study', -.25, .55, 3.6, 2.35, ['#788c7b', '#ddc9a6', '#f1e0c7'], 'diamond');
   addWindow(b, -1.92, 2.3, -2.26, 1.4, 1.32, 'window', true);
   addCurtains(b, -1.92, 2.3, -2.36, 1.4, 1.3);
@@ -777,7 +1233,11 @@ function addStudy(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn: b
   for (let line = 0; line < 5; line += 1) b.box(b.group, `journal handwritten line ${line}`, [-.12, 1.365, -.61 + line * .09], [.58, .008, .009], '#a7a7a2', 'notebook');
   b.box(b.group, 'little paper pile on desk', [.55, 1.31, -.45], [.48, .045, .38], '#eddfc7');
   const pen = b.cylinder(b.group, 'wooden pencil on desk', [.7, 1.36, -.45], .018, .018, .55, palette.deepPlum, undefined, 6); pen.rotation.z = Math.PI / 2;
-  addDeskLamp(b, 1.78, -.54, 'desk-lamp', lampOn);
+  const deskLamp = addDeskLamp(b, 1.78, -.54, 'desk-lamp', lampOn);
+  deskLamp.userData['glowObjects'] = [
+    b.softLightPool(b.group, 'STU-L01 warm study wall glow', [1.45, 2.05, -2.36], 1.85, 1.72, '#f5bd70', [0, 0, 0], 'STU-L01', lampOn),
+    b.softLightPool(b.group, 'STU-L01 warm desk pool', [1.18, 1.224, -.62], 1.9, 1.32, '#f5bd70', [-Math.PI / 2, 0, 0], 'STU-L01', lampOn)
+  ];
   b.cylinder(b.group, 'painted pencil cup', [.82, 1.48, -.92], .13, .16, .28, '#748f7c', undefined, 12);
   for (let i = 0; i < 5; i += 1) {
     const pencil = b.cylinder(b.group, `pencil set ${i}`, [.72 + i * .05, 1.73 + (i % 2) * .04, -.92], .014, .014, .48, ['#d4a565','#795f7a','#b86361'][i % 3], undefined, 6);
@@ -807,11 +1267,13 @@ function addStudy(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn: b
   anchors.set('desk-lamp', new THREE.Vector3(1.42, 1.9, -.48));
   anchors.set('notebook', new THREE.Vector3(-.12, 1.43, -.3));
   anchors.set('window', new THREE.Vector3(-1.92, 2.3, -2.03));
-  return b.group.children.find((child) => child.name === 'desk-lamp') as THREE.PointLight;
+  return deskLamp;
 }
 
 function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn: boolean): THREE.PointLight {
   addShell(b, '#c9a3a3');
+  b.softShadow(b.group, 'bedroom bed contact shadow', -.72, .44, 3.72, 2.76, .46);
+  b.softShadow(b.group, 'bedroom dresser contact shadow', 1.45, -1.98, 2.15, 1.18, .36);
   addRug(b, 'bedroom rose and cream', -.08, .78, 3.65, 2.18, ['#b97883', '#f0d9c9', '#f5e4cf'], 'floral');
   addWindow(b, -2.03, 2.34, -2.27, 1.2, 1.45, undefined, true);
   addCurtains(b, -2.03, 2.34, -2.37, 1.2, 1.43);
@@ -839,7 +1301,11 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
   b.box(b.group, 'bedside cabinet carcass', [2.47, .67, -.19], [.82, .91, .79], palette.wood);
   b.box(b.group, 'bedside cabinet drawer front', [2.47, .77, .23], [.68, .3, .055], '#bb8b6d');
   b.sphere(b.group, 'bedside brass drawer pull', [2.47, .78, .275], .055, palette.gold, [.8, .8, .5]);
-  const lamp = addLamp(b, 2.47, -.22, 'night-lamp', lampOn);
+  const lamp = addLamp(b, 2.47, -.22, 'night-lamp', lampOn, 'table', 'BED-L01');
+  lamp.userData['glowObjects'] = [
+    b.softLightPool(b.group, 'BED-L01 warm bedside wall glow', [2.1, 1.85, -2.36], 1.7, 2.05, '#f4b36e', [0, 0, 0], 'BED-L01', lampOn),
+    b.softLightPool(b.group, 'BED-L01 warm bedside floor pool', [2.45, .079, -.22], 1.7, 1.45, '#f4b36e', [-Math.PI / 2, 0, 0], 'BED-L01', lampOn)
+  ];
   b.box(b.group, 'stacked bedside bedtime books', [2.25, 1.0, .1], [.42, .07, .3], '#718078');
   b.box(b.group, 'book pages', [2.25, 1.045, .1], [.37, .015, .26], palette.paper);
   // Wide dresser, small jewelry case and a pair of floating shelves.
@@ -873,7 +1339,7 @@ function addBedroom(b: RoomBuilder, anchors: Map<string, THREE.Vector3>, lampOn:
 
 function citySkyPaint(ctx: CanvasRenderingContext2D, size: number): void {
   const gradient = ctx.createLinearGradient(0, 0, 0, size);
-  gradient.addColorStop(0, '#202b48'); gradient.addColorStop(.65, '#4a536d'); gradient.addColorStop(1, '#d19582');
+  gradient.addColorStop(0, '#35415f'); gradient.addColorStop(.54, '#69738a'); gradient.addColorStop(.82, '#ad818b'); gradient.addColorStop(1, '#dda17f');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, size, size);
   for (const [x, y, w, h] of [[0,.52,.18,.48],[.15,.42,.16,.58],[.3,.59,.17,.41],[.47,.35,.17,.65],[.63,.52,.15,.48],[.77,.45,.13,.55],[.88,.58,.12,.42]] as const) {
     ctx.fillStyle = ['#303a53','#45445a','#343c55'][Math.round(x * 10) % 3]; ctx.fillRect(x * size, y * size, w * size, h * size);
@@ -883,16 +1349,22 @@ function citySkyPaint(ctx: CanvasRenderingContext2D, size: number): void {
 }
 
 function addBalcony(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
+  b.softShadow(b.group, 'balcony table contact shadow', .15, .42, 1.95, 1.8, .4);
+  b.softShadow(b.group, 'balcony lounge chair contact shadow', -1.78, .86, 1.62, 1.6, .38);
   b.box(b.group, 'balcony floating stone plinth', [0, -.24, .1], [6.62, .38, 5.08], '#55485e');
   b.box(b.group, 'balcony sandstone floor', [0, -.005, .1], [6.42, .14, 4.96], '#867780');
   for (let x = -2.8; x <= 2.7; x += .48) b.box(b.group, `balcony deck board joint ${x}`, [x, .075, .15], [.018, .012, 4.65], '#635b66');
-  const sky = b.textureMaterial('balcony-city-skyline', citySkyPaint, .7);
+  const sky = b.unlitTextureMaterial('balcony-city-skyline', citySkyPaint);
   b.plane(b.group, 'procedural Japanese city at dusk', [0, 2.52, -2.48], 6.32, 4.75, sky);
+  const coolSkyFill = new THREE.DirectionalLight('#9aaed0', .82);
+  coolSkyFill.name = 'BAL-SKY01 cool city fill';
+  coolSkyFill.position.set(-1, 5, 3);
+  b.group.add(coolSkyFill);
   // Several real depth planes create natural parallax as the camera moves around the balcony.
   const skylineLayers = [
-    { z: -2.34, baseY: .6, color: '#394157', width: .72, heights: [1.45, 2.05, 1.25, 2.35, 1.55, 1.9, 1.3] },
-    { z: -2.02, baseY: .47, color: '#2d354d', width: .58, heights: [1.0, 1.6, .92, 1.85, 1.2, 1.52, 1.05] },
-    { z: -1.72, baseY: .38, color: '#242d44', width: .43, heights: [.72, 1.12, .64, 1.35, .82, 1.0, .7] }
+    { z: -2.34, baseY: .6, color: '#46516b', width: .72, heights: [1.45, 2.05, 1.25, 2.35, 1.55, 1.9, 1.3] },
+    { z: -2.02, baseY: .47, color: '#3d4863', width: .58, heights: [1.0, 1.6, .92, 1.85, 1.2, 1.52, 1.05] },
+    { z: -1.72, baseY: .38, color: '#333e59', width: .43, heights: [.72, 1.12, .64, 1.35, .82, 1.0, .7] }
   ] as const;
   for (const [layerIndex, layer] of skylineLayers.entries()) {
     for (let i = 0; i < layer.heights.length; i += 1) {
@@ -904,15 +1376,35 @@ function addBalcony(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
         if ((i + floor + layerIndex) % 3 === 0) continue;
         const window = b.box(b.group, `city layer ${layerIndex + 1} lit window ${i + 1}-${floor}`, [x, layer.baseY + .2 + floor * .31, layer.z + .075], [.045, .075, .018], floor % 2 ? '#d8b889' : '#eac98f', undefined, .58);
         const windowMaterial = window.material as THREE.MeshStandardMaterial;
-        windowMaterial.emissive.set('#d9a960'); windowMaterial.emissiveIntensity = .18;
+        windowMaterial.emissive.set('#ffd18b'); windowMaterial.emissiveIntensity = .42;
       }
     }
   }
   // A small lantern and trailing ivy frame the open view without turning the balcony into an indoor room.
   b.box(b.group, 'balcony wall lantern backplate', [-2.96, 2.58, -.86], [.12, .4, .32], palette.darkWood);
-  b.box(b.group, 'balcony amber lantern', [-2.78, 2.44, -.86], [.25, .34, .24], '#f5d391');
+  const lanternBulb = b.box(b.group, 'balcony amber lantern', [-2.78, 2.44, -.86], [.25, .34, .24], '#f5d391');
+  const lanternBulbMaterial = (lanternBulb.material as THREE.MeshStandardMaterial).clone();
+  lanternBulbMaterial.emissive.set('#ffc86e');
+  lanternBulbMaterial.emissiveIntensity = .9;
+  lanternBulbMaterial.color.set('#f5d391');
+  lanternBulb.material = lanternBulbMaterial;
   b.box(b.group, 'balcony lantern roof', [-2.78, 2.63, -.86], [.34, .09, .31], palette.darkWood);
-  const wallLamp = new THREE.PointLight('#ffd39a', .45, 3, 2); wallLamp.position.set(-2.65, 2.38, -.85); b.group.add(wallLamp);
+  const wallLamp = new THREE.PointLight('#ffd39a', 2.4, 3, 2);
+  wallLamp.name = 'BAL-L01';
+  wallLamp.position.set(-2.65, 2.38, -.85);
+  wallLamp.userData['fixtureId'] = 'BAL-L01';
+  wallLamp.userData['emissiveObject'] = lanternBulbMaterial;
+  wallLamp.userData['onIntensity'] = 2.4;
+  wallLamp.userData['offIntensity'] = .025;
+  wallLamp.userData['onEmissiveIntensity'] = .9;
+  wallLamp.userData['offEmissiveIntensity'] = .035;
+  wallLamp.userData['onColor'] = '#f5d391';
+  wallLamp.userData['offColor'] = '#7a6848';
+  wallLamp.userData['glowObjects'] = [
+    b.softLightPool(b.group, 'BAL-L01 lantern wall wash', [-3.095, 2.34, -.84], 1.65, 1.8, '#f5b76e', [0, -Math.PI / 2, 0], 'BAL-L01'),
+    b.softLightPool(b.group, 'BAL-L01 lantern floor pool', [-2.62, .079, -.5], 1.8, 1.48, '#f5b76e', [-Math.PI / 2, 0, 0], 'BAL-L01')
+  ];
+  b.group.add(wallLamp);
   for (let i = 0; i < 8; i += 1) {
     const leaf = b.sphere(b.group, `balcony wall ivy ${i}`, [-2.78 + Math.sin(i) * .2, 1.22 + i * .24, -.58 + Math.cos(i * 2) * .1], .15, i % 2 ? palette.green : palette.lightGreen, [.55, 1.2, .48]);
     leaf.rotation.z = -.4;
@@ -948,8 +1440,15 @@ function addBalcony(b: RoomBuilder, anchors: Map<string, THREE.Vector3>): void {
   addPlant(b, 2.35, -1.44, 'tall');
   for (let i = 0; i < 5; i += 1) {
     const angle = i * (Math.PI * 2 / 5), y = 1.18 + (i % 2) * .35;
-    b.sphere(b.group, `warm fairy bulb in shrub ${i + 1}`, [2.35 + Math.cos(angle) * .44, y, -1.44 + Math.sin(angle) * .38], .055, '#f8d88e', [.9, .9, .9], undefined, .35);
+    const bulb = b.sphere(b.group, `warm fairy bulb in shrub ${i + 1}`, [2.35 + Math.cos(angle) * .44, y, -1.44 + Math.sin(angle) * .38], .055, '#f8d88e', [.9, .9, .9], undefined, .35);
+    const bulbMaterial = bulb.material as THREE.MeshStandardMaterial;
+    bulbMaterial.emissive.set('#ffc55f');
+    bulbMaterial.emissiveIntensity = 1.1;
   }
+  const fairyLightFill = new THREE.PointLight('#ffc985', .5, 2.8, 2);
+  fairyLightFill.name = 'BAL-L02 warm fairy-light cluster';
+  fairyLightFill.position.set(2.3, 1.62, -1.35);
+  b.group.add(fairyLightFill);
   b.box(b.group, 'front balcony flower trough', [-.15, .67, 1.77], [2.2, .32, .38], '#8a6156');
   for (let i = 0; i < 8; i += 1) {
     const x = -.95 + i * .23;
@@ -982,5 +1481,81 @@ export function createHouse3DRoom(roomId: HouseRoomId, lampOn: boolean, options:
     case 'balcony': addBalcony(b, anchors); cameraPosition = [0, 4.55, 10.2]; cameraTarget = [0, 1.3, 0]; break;
   }
 
+  batchRoomMeshes(b.group);
+
   return { group: b.group, anchors, cameraPosition, cameraTarget, lamp };
+}
+
+export function batchRoomMeshes(root: THREE.Group, exclude: (mesh: THREE.Mesh) => boolean = () => false): void {
+  root.updateMatrixWorld(true);
+  const rootInverse = root.matrixWorld.clone().invert();
+  const batches = new Map<THREE.Material, Map<string, RoomMeshBatch>>();
+  const sourcesToRemove: THREE.Mesh[] = [];
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh || object.userData['shadowLayer'] || exclude(object)) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    if (materials.length !== 1 || materials[0].transparent || object.userData['fixtureId']) return;
+    const material = materials[0];
+    let hotspotId = typeof object.userData['hotspotId'] === 'string' ? object.userData['hotspotId'] as string : undefined;
+    let ancestor = object.parent;
+    while (!hotspotId && ancestor && ancestor !== root) {
+      hotspotId = typeof ancestor.userData['hotspotId'] === 'string' ? ancestor.userData['hotspotId'] as string : undefined;
+      ancestor = ancestor.parent;
+    }
+    let byHotspot = batches.get(material);
+    if (!byHotspot) {
+      byHotspot = new Map();
+      batches.set(material, byHotspot);
+    }
+    const batchKey = `${hotspotId ?? ''}\u001f${geometrySignature(object.geometry)}`;
+    let batch = byHotspot.get(batchKey);
+    if (!batch) {
+      batch = { material, hotspotId, geometries: [], sources: [] };
+      byHotspot.set(batchKey, batch);
+    }
+    batch.geometries.push(object.geometry.clone().applyMatrix4(rootInverse.clone().multiply(object.matrixWorld)));
+    batch.sources.push(object);
+  });
+
+  const interactionGroups = new Map<string, THREE.Group>();
+  let batchIndex = 0;
+  for (const byHotspot of batches.values()) {
+    for (const batch of byHotspot.values()) {
+      if (batch.geometries.length < 2) {
+        for (const geometry of batch.geometries) geometry.dispose();
+        continue;
+      }
+      const geometry = mergeGeometries(batch.geometries, false);
+      for (const sourceGeometry of batch.geometries) sourceGeometry.dispose();
+      if (!geometry) continue;
+      sourcesToRemove.push(...batch.sources);
+      const mesh = new THREE.Mesh(geometry, batch.material);
+      mesh.name = batch.hotspotId ? `batched-hotspot:${batch.hotspotId}` : `batched-room-meshes:${batchIndex++}`;
+      mesh.castShadow = batch.sources.some((source) => source.castShadow);
+      mesh.receiveShadow = batch.sources.some((source) => source.receiveShadow);
+      if (batch.hotspotId) {
+        mesh.userData['hotspotId'] = batch.hotspotId;
+        let interactionGroup = interactionGroups.get(batch.hotspotId);
+        if (!interactionGroup) {
+          interactionGroup = new THREE.Group();
+          interactionGroup.name = `interaction:${batch.hotspotId}`;
+          interactionGroup.userData['hotspotId'] = batch.hotspotId;
+          interactionGroups.set(batch.hotspotId, interactionGroup);
+          root.add(interactionGroup);
+        }
+        interactionGroup.add(mesh);
+      } else {
+        root.add(mesh);
+      }
+    }
+  }
+  for (const source of sourcesToRemove) source.parent?.remove(source);
+  root.updateMatrixWorld(true);
+}
+
+function geometrySignature(geometry: THREE.BufferGeometry): string {
+  const attributes = Object.entries(geometry.attributes)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([name, attribute]) => `${name}:${attribute.itemSize}:${attribute.normalized}:${attribute.array.constructor.name}`);
+  return `${geometry.index ? 'indexed' : 'non-indexed'}|${attributes.join('|')}`;
 }

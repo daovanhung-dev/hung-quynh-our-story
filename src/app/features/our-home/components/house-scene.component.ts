@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmi
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HOUSE_ROOMS } from '../content/room-map.content';
+import { INTERACTIVE_FIXTURE_BY_ROOM } from '../content/house-lights.content';
 import type { HouseHotspot, HouseRoom, HouseRoomId } from '../models/our-home.model';
 import { createUnifiedHouse, type HouseViewMode, type UnifiedHouseRuntime } from './create-unified-house';
 
@@ -114,7 +115,9 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     event.preventDefault();
     this.fallBackToArtwork();
   };
+  private suppressControlsChange = false;
   private readonly handleControlsChange = (): void => {
+    if (this.suppressControlsChange) return;
     this.renderScene();
     this.updateHotspotProjection();
     this.updateRotationValue();
@@ -155,7 +158,9 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       if (this.renderer && this.scene && this.house) this.focusRoom(this.room.id, false, false);
     }
     if (changes['lampOn'] && this.house && this.room) {
-      this.house.setRoomLights(this.room.id, this.lampOn);
+      const fixtureId = INTERACTIVE_FIXTURE_BY_ROOM[this.room.id];
+      if (fixtureId) this.house.lights.setFixtureEnabled(fixtureId, this.lampOn);
+      else this.house.setRoomLights(this.room.id, this.lampOn);
       this.renderScene();
     }
   }
@@ -164,20 +169,26 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
     const canvas = this.canvasRef.nativeElement;
     canvas.addEventListener('webglcontextlost', this.contextLostListener);
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+      const compactViewport = this.canvasRef.nativeElement.ownerDocument.defaultView?.matchMedia('(max-width: 700px)').matches ?? false;
+      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: compactViewport ? 'low-power' : 'high-performance' });
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-      this.renderer.shadowMap.enabled = false;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      this.renderer.setPixelRatio(Math.min(this.canvasRef.nativeElement.ownerDocument.defaultView?.devicePixelRatio ?? 1, 1.5));
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.renderer.shadowMap.type = THREE.VSMShadowMap;
+      const devicePixelRatio = this.canvasRef.nativeElement.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, compactViewport ? 1.25 : 1.5));
       this.renderer.setClearColor('#000000', 0);
 
       this.scene = new THREE.Scene();
       this.scene.background = null;
-      this.scene.add(new THREE.HemisphereLight('#fff2e2', '#5b3c50', 2.0));
-      const keyLight = new THREE.DirectionalLight('#fff6e7', 2.25);
-      keyLight.position.set(-4.5, 8, 6);
+      // Keep a soft fill, but leave enough contrast for warm practical lights to shape the room.
+      this.scene.add(new THREE.HemisphereLight('#ffe8d4', '#523744', 1.08));
+      const keyLight = new THREE.DirectionalLight('#fff0dc', 0.96);
+      keyLight.position.set(-1.6, 10, 4.3);
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.mapSize.set(512, 512);
       keyLight.shadow.camera.left = -13;
       keyLight.shadow.camera.right = 13;
       keyLight.shadow.camera.top = 12;
@@ -187,7 +198,8 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       keyLight.shadow.camera.updateProjectionMatrix();
       keyLight.shadow.bias = -0.001;
       keyLight.shadow.normalBias = 0.025;
-      keyLight.shadow.radius = 5;
+      keyLight.shadow.radius = 10;
+      keyLight.shadow.blurSamples = compactViewport ? 4 : 6;
       this.scene.add(keyLight);
 
       this.camera = new THREE.OrthographicCamera(-4.65, 4.65, 4.65, -4.65, 0.1, 90);
@@ -289,14 +301,22 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       target.y + distance * Math.cos(polar),
       target.z + horizontalRadius * Math.cos(azimuth)
     );
-    this.controls.update();
+    this.suppressControlsChange = true;
+    try {
+      this.controls.update();
+    } finally {
+      this.suppressControlsChange = false;
+    }
     this.handleControlsChange();
   }
 
   protected focusRoom(roomId: HouseRoomId = this.room.id, immediate = false, saveCurrent = true): void {
     if (!this.house || !this.controls || !this.camera) return;
     if (saveCurrent) this.saveCurrentPose();
-    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    if (this.renderer) {
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     this.controls.minDistance = 6.2;
     this.controls.maxDistance = 15.5;
     this.camera.zoom = 1;
@@ -338,7 +358,10 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   protected resetView(): void {
     if (!this.house || !this.controls || !this.camera) return;
     this.focusPoses.delete(this.room.id);
-    if (this.renderer) this.renderer.shadowMap.enabled = false;
+    if (this.renderer) {
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     this.controls.minDistance = 6.2;
     this.controls.maxDistance = 15.5;
     this.camera.zoom = 1;
@@ -488,7 +511,13 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
       const eased = 1 - Math.pow(1 - progress, 3);
       this.camera.position.lerpVectors(startCamera, cameraTarget, eased);
       this.controls.target.lerpVectors(startTarget, lookTarget, eased);
-      this.controls.update();
+      this.suppressControlsChange = true;
+      try {
+        this.controls.update();
+      } finally {
+        this.suppressControlsChange = false;
+      }
+      this.handleControlsChange();
       if (progress < 1) this.transitionFrame = requestAnimationFrame(tick);
       else this.transitionFrame = 0;
     };

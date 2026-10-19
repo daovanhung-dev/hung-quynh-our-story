@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -12,6 +12,11 @@ const overviewDirectory = join(screenshotRoot, 'overview');
 const lightingDirectory = join(screenshotRoot, 'lighting');
 const mobileDirectory = join(screenshotRoot, 'mobile');
 const baseUrl = process.env.OUR_HOME_BASE_URL ?? 'http://localhost:4200/our-home/';
+const lightManifest = JSON.parse(await readFile(join(repoRoot, 'docs/our-home-v2/light-manifest.json'), 'utf8'));
+const mainFixtures = lightManifest.sources.filter((source) => source.kind === 'fixture');
+if (mainFixtures.length !== lightManifest.mainFixtureCount) {
+  throw new Error(`Expected ${lightManifest.mainFixtureCount} audited main fixtures, found ${mainFixtures.length}.`);
+}
 const rooms = [
   { id: 'entrance', name: 'Entrance' },
   { id: 'living', name: 'Living' },
@@ -105,6 +110,79 @@ try {
     await desktop.locator('.scene-stage').screenshot({ path: join(lightingDirectory, `${roomId}-lamp-off.png`), animations: 'disabled', scale: 'css' });
     await desktop.keyboard.press('Escape');
   }
+
+  const registeredFixtures = await desktop.evaluate(() => {
+    const component = window.ng?.getComponent(document.querySelector('app-house-scene'));
+    return component?.house?.lights?.getFixtureIds() ?? [];
+  });
+  const auditedFixtureIds = mainFixtures.map((fixture) => fixture.id).sort();
+  if (JSON.stringify([...registeredFixtures].sort()) !== JSON.stringify(auditedFixtureIds)) {
+    throw new Error(`Runtime fixture registry mismatch. Audited: ${auditedFixtureIds.join(', ')}; runtime: ${registeredFixtures.join(', ')}.`);
+  }
+
+  const fixtureEffects = [];
+  for (const room of rooms) {
+    const roomFixtures = mainFixtures.filter((fixture) => fixture.room === room.id);
+    if (!roomFixtures.length) continue;
+    await desktop.locator(`[data-room-nav="${room.id}"]`).click();
+    await desktop.waitForTimeout(720);
+    await desktop.evaluate(() => document.querySelector('.view-button[aria-label="Đưa phòng về góc ảnh gốc"]')?.click());
+    await desktop.waitForTimeout(720);
+    for (const fixture of roomFixtures) {
+      const setFixture = async (enabled) => desktop.evaluate(([fixtureId, nextState]) => {
+        const component = window.ng?.getComponent(document.querySelector('app-house-scene'));
+        const changed = component?.house?.lights?.setFixtureEnabled(fixtureId, nextState) ?? false;
+        if (!changed) throw new Error(`Fixture ${fixtureId} could not be toggled.`);
+        component.renderScene();
+        return component.house.lights.isFixtureEnabled(fixtureId);
+      }, [fixture.id, enabled]);
+      if (await setFixture(true) !== true) throw new Error(`Fixture ${fixture.id} did not turn on.`);
+      const onBuffer = await desktop.locator('.house-canvas').screenshot();
+      if (await setFixture(false) !== false) throw new Error(`Fixture ${fixture.id} did not turn off.`);
+      const offBuffer = await desktop.locator('.house-canvas').screenshot();
+      const onRaw = await sharp(onBuffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const offRaw = await sharp(offBuffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      let changedPixels = 0;
+      for (let index = 0; index < onRaw.data.length; index += onRaw.info.channels) {
+        const difference = Math.abs(onRaw.data[index] - offRaw.data[index])
+          + Math.abs(onRaw.data[index + 1] - offRaw.data[index + 1])
+          + Math.abs(onRaw.data[index + 2] - offRaw.data[index + 2]);
+        if (difference > 24) changedPixels += 1;
+      }
+      const changedRatio = changedPixels / (onRaw.info.width * onRaw.info.height);
+      if (changedRatio < .0002) throw new Error(`Fixture ${fixture.id} changed only ${(changedRatio * 100).toFixed(3)}% of pixels.`);
+      const fixtureName = fixture.id.toLowerCase();
+      await sharp(onBuffer).webp({ quality: 86 }).toFile(join(lightingDirectory, `fixture-${fixtureName}-on.webp`));
+      await sharp(offBuffer).webp({ quality: 86 }).toFile(join(lightingDirectory, `fixture-${fixtureName}-off.webp`));
+      fixtureEffects.push({ id: fixture.id, changedPixelPercent: Number((changedRatio * 100).toFixed(3)) });
+      if (await setFixture(true) !== true) throw new Error(`Fixture ${fixture.id} could not be restored after capture.`);
+    }
+  }
+  const fixtureTileWidth = 320;
+  const fixtureTileHeight = 320;
+  const fixtureLabelHeight = 30;
+  const fixtureContact = [];
+  for (const [index, fixture] of mainFixtures.entries()) {
+    const fixtureName = fixture.id.toLowerCase();
+    const x = (index % 3) * fixtureTileWidth * 2;
+    const y = Math.floor(index / 3) * (fixtureTileHeight + fixtureLabelHeight);
+    const ratio = fixtureEffects.find((effect) => effect.id === fixture.id)?.changedPixelPercent ?? 0;
+    for (const [side, offsetX] of [['on', 0], ['off', fixtureTileWidth]]) {
+      const image = await sharp(join(lightingDirectory, `fixture-${fixtureName}-${side}.webp`))
+        .resize(fixtureTileWidth, fixtureTileHeight).png().toBuffer();
+      fixtureContact.push({ input: image, left: x + offsetX, top: y + fixtureLabelHeight });
+    }
+    const label = Buffer.from(`<svg width="${fixtureTileWidth * 2}" height="${fixtureLabelHeight}"><rect width="100%" height="100%" fill="#fff9ef"/><text x="12" y="21" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#573a48">${fixture.id} · ON / OFF · ${ratio}% pixels changed</text></svg>`);
+    fixtureContact.push({ input: label, left: x, top: y });
+  }
+  await sharp({
+    create: {
+      width: fixtureTileWidth * 6,
+      height: (fixtureTileHeight + fixtureLabelHeight) * 3,
+      channels: 3,
+      background: '#fff9ef'
+    }
+  }).composite(fixtureContact).webp({ quality: 88 }).toFile(join(lightingDirectory, 'fixtures-on-off-contact-sheet.webp'));
   await cleanStyle.evaluate((style) => style.remove());
   await sizeStyle.evaluate((style) => style.remove());
   await desktop.close();
@@ -125,7 +203,8 @@ try {
   await mobile.locator('.scene-stage').screenshot({ path: join(mobileDirectory, 'mobile-320x780-living.png'), animations: 'disabled' });
   await mobile.close();
 
-  process.stdout.write(`Captured 6 room comparisons, 8 overview angles, 4 lamp states and 2 mobile views under ${screenshotRoot}\n`);
+  process.stdout.write(`Captured 6 room comparisons, 8 overview angles, 4 interaction lamp states, ${fixtureEffects.length} main-fixture on/off pairs and 2 mobile views under ${screenshotRoot}\n`);
+  process.stdout.write(`Fixture changed-pixel ratios: ${fixtureEffects.map(({ id, changedPixelPercent }) => `${id}=${changedPixelPercent}%`).join(', ')}\n`);
 } finally {
   await browser.close();
 }

@@ -62,6 +62,20 @@ export const HOUSE_PORTALS: readonly HousePortalDefinition[] = [
   { id: 'living-balcony', from: 'living', to: 'balcony', wallId: 'wall-living-balcony', axis: 'z-wall', plane: 0, wallRange: [-3.2, 3.2], center: 1.65, width: 1.8, height: 2.45, style: 'sliding-glass', traversable: true }
 ];
 
+export function shouldShowPortalInHouseView(
+  mode: 'focus' | 'reference' | 'overview' | 'exterior',
+  focusedRoom: HouseRoomId,
+  portal: HousePortalDefinition
+): boolean {
+  if (mode === 'exterior') return true;
+  if (mode === 'overview') return portal.id !== 'entrance-living';
+  if (mode === 'reference') {
+    if (focusedRoom === 'entrance') return portal.id === 'entrance-living';
+    return portal.from === focusedRoom || portal.to === focusedRoom;
+  }
+  return portal.from === focusedRoom || portal.to === focusedRoom;
+}
+
 export const HOUSE_WINDOW_OPENINGS: readonly HouseWindowOpening[] = [
   { id: 'entrance-left-window', roomId: 'entrance', wallId: 'wall-entrance-front', axis: 'z-wall', plane: 5, center: -2.05, width: 1.08, bottom: 1.3, top: 2.55 },
   { id: 'entrance-right-window', roomId: 'entrance', wallId: 'wall-entrance-front', axis: 'z-wall', plane: 5, center: 2.15, width: 1.08, bottom: 1.3, top: 2.55 },

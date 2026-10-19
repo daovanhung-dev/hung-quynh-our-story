@@ -41,6 +41,10 @@ declare module 'three' {
   export class Matrix4 {
     makeTranslation(x: number, y: number, z: number): this;
     compose(position: Vector3, quaternion: Quaternion, scale: Vector3): this;
+    clone(): this;
+    copy(matrix: Matrix4): this;
+    invert(): this;
+    multiply(matrix: Matrix4): this;
   }
 
   export class Box3 {
@@ -109,6 +113,10 @@ declare module 'three' {
   }
 
   export class BufferGeometry {
+    attributes: Record<string, BufferAttribute>;
+    index: BufferAttribute | null;
+    clone(): this;
+    applyMatrix4(matrix: Matrix4): this;
     setFromPoints(points: Vector3[]): this;
     setAttribute(name: string, attribute: BufferAttribute): this;
     setIndex(index: number[]): this;
@@ -118,6 +126,9 @@ declare module 'three' {
 
   export class BufferAttribute {
     constructor(array: ArrayLike<number>, itemSize: number);
+    array: ArrayLike<number> & { constructor: { name: string } };
+    itemSize: number;
+    normalized: boolean;
   }
 
   export class Float32BufferAttribute extends BufferAttribute {
@@ -176,6 +187,7 @@ declare module 'three' {
 
   export class Material {
     map: Texture | null;
+    transparent: boolean;
     dispose(): void;
   }
 
@@ -261,6 +273,7 @@ declare module 'three' {
       bias: number;
       normalBias: number;
       radius: number;
+      blurSamples: number;
       camera: { left: number; right: number; top: number; bottom: number; near: number; far: number; updateProjectionMatrix(): void };
     };
   }
@@ -300,7 +313,9 @@ declare module 'three' {
     constructor(parameters?: { canvas?: HTMLCanvasElement; alpha?: boolean; antialias?: boolean; powerPreference?: string });
     domElement: HTMLCanvasElement;
     outputColorSpace: string;
-    shadowMap: { enabled: boolean; type: number };
+    toneMapping: number;
+    toneMappingExposure: number;
+    shadowMap: { enabled: boolean; autoUpdate: boolean; type: number; needsUpdate: boolean };
     xr: {
       enabled: boolean;
       isPresenting: boolean;
@@ -320,7 +335,9 @@ declare module 'three' {
   };
 
   export const SRGBColorSpace: string;
+  export const ACESFilmicToneMapping: number;
   export const PCFSoftShadowMap: number;
+  export const VSMShadowMap: number;
   export const DoubleSide: number;
   export const RepeatWrapping: number;
 }
@@ -369,6 +386,12 @@ declare module 'three/addons/geometries/RoundedBoxGeometry.js' {
   export class RoundedBoxGeometry extends BufferGeometry {
     constructor(width?: number, height?: number, depth?: number, segments?: number, radius?: number);
   }
+}
+
+declare module 'three/addons/utils/BufferGeometryUtils.js' {
+  import type { BufferGeometry } from 'three';
+
+  export function mergeGeometries(geometries: BufferGeometry[], useGroups?: boolean): BufferGeometry | null;
 }
 
 declare module 'three/addons/webxr/VRButton.js' {

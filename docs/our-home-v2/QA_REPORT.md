@@ -1,56 +1,56 @@
 # Our Home 3D — QA report
 
-**Date:** 15 October 2026 (Asia/Bangkok)
-**Scope:** Current local working tree; this is not a production deployment report.
+**Date:** 19 October 2026 (Asia/Bangkok)
+
+**Scope:** Current local working tree; no push or deployment was performed.
+
 **Runtime:** Angular standalone + Three.js 0.180.0; Node.js 22.23.3; Playwright 1.62.1; Chromium 151.0.7922.34.
 
 ## Gate results
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| A — Reference audit | **PASS** | Six source WebP files remain unchanged; 226 object records, nine primary light records, crop sheets and reference hashes are present. See `REFERENCE_ASSET_AUDIT.md` and `npm run check:house-manifest`. |
-| B — Spatial integrity | **PASS** | One persistent house root contains six zones and six traversable portals. Contract tests verify graph connectivity, one owner per shared wall and valid window openings. Playwright verifies the same house instance across room and view changes. |
-| C — Interior fidelity | **FAIL** | The six reference renders, side-by-side views and 50% overlays are in `screenshots/compare/`. The current model is a simplified low-poly reconstruction; furniture shape, materials, light falloff, plant density and composition visibly differ from the detailed source art. High-fidelity approval has not been reached. |
-| D — Lighting | **PARTIAL / FAIL** | The evidence manifest lists nine primary fixtures and separates decorative/environment light. Study and bedroom lamp on/off captures show their toggles work. A before/after review for all nine fixtures is missing. Realtime shadow maps are disabled in the current renderer performance setting. |
-| E — UX and performance | **PARTIAL** | Desktop/mobile, room navigation, minimap, fallback, keyboard, dialogs, reduced motion, audio gesture and viewport checks pass in E2E. A target-device FPS, memory and resource-leak benchmark has not been run. |
-| F — Release | **NOT RUN** | No push or deploy was performed. The public Pages build still serves its previous published version. |
+| A — Reference audit | **PASS** | Six source WebP references and hashes remain intact; manifest validates 226 objects, six rooms, nine main fixtures and 18 actions. |
+| B — Spatial integrity | **PASS** | The connected house keeps six room zones and six traversable portals. Contract tests and E2E confirm the shared house instance, portal visibility, navigation and all 48 room/viewport combinations. |
+| C — Visual fidelity | **PARTIAL** | Warmer color, textured materials, fuller plants, rounded/separated upholstery, roof detail and fixture glow bring the render closer to the references. The hand-built model is still visibly simpler and more low-poly than the detailed source illustrations; photorealistic fidelity is not achieved. Hidden geometry cannot be recovered from the 2.5D reference renders alone. See the six comparisons and contact sheet. |
+| D — Lighting | **PARTIAL** | All nine main fixtures have on/off captures and every pair changes visible pixels. Warm fill, ACES tone mapping and cached VSM shadows improve the room light. Physical light values and falloff have not been calibrated against the source art on a target display. |
+| E — UX and performance | **PARTIAL** | Unit and full Our Home E2E suites pass; the desktop viewport matrix covers 320–1440 px. No physical-device FPS, GPU/memory profile or 20-cycle route/resource-leak check has been run. |
+| F — Release | **NOT RUN** | Production Pages artifact built locally and verified. No push or deploy was performed, so this report does not establish that the latest model is live. |
 
 ## Verification matrix
 
 | Check | Result |
 | --- | --- |
-| `npm test` | **PASS** — 41/41 tests. |
+| `npm test` | **PASS** — 44/44 tests. |
 | `npm run check:scripts` | **PASS**. |
-| `npm run check:house-manifest` | **PASS** — 226 records across six rooms, 17 light/environment records (nine primary fixtures), 18 mapped actions and six hashed references. |
-| `npx playwright test e2e/our-home.spec.ts --workers=1 --reporter=line` | **PASS** — 28 passed, four skipped; 4.9 minutes. Desktop-only cases are skipped in the mobile project, and vice versa. |
-| `npm run our-home:visual-qa` | **PASS** — captured six 1024px room comparisons, eight overview rotations, four study/bedroom lamp states and two mobile views. |
-| `npm run build:pages` | **PASS** — production build and integrated artifact verification succeeded. The artifact checked 1,520 asset references, verified the letter hash and excluded original-resolution memory photos. |
-| `npm run verify:artifact` | **PASS** — standalone verification after the final build; 1,520 references checked. |
+| `npm run check:house-manifest` | **PASS** — 226 objects across six rooms; 17 light/environment sources including nine main fixtures; 18 mapped actions; six hashed references. |
+| `npm run our-home:visual-qa` | **PASS** — six room comparisons, eight overview angles, four interaction lamp states, nine main-fixture on/off pairs and two mobile views. |
+| `npx playwright test e2e/our-home.spec.ts --workers=1 --reporter=line` | **PASS** — 29 passed, 5 skipped, 0 failed; 7.8 minutes. The skips are project-specific desktop/mobile cases. |
+| Desktop camera and viewport regressions | **PASS** — connected-house camera test and 8-size × 6-room viewport test pass individually; the viewport case now has a 180-second allowance for software WebGL. |
+| `npm run build:pages` | **PASS** — production build and integrated artifact verification succeeded under `/hung-quynh-our-story/`; 1,520 references checked, letter hash verified, original-resolution memory photos excluded. |
 | `git diff --check` | **PASS**. |
 
-The build reports existing SCSS budget warnings for Love Treasure (19.99 kB vs 12 kB) and Love Fight (19.09 kB vs 12 kB); neither is part of Our Home.
+The production build reports the existing component stylesheet budget warnings for LOVE TREASURE (19.99 kB vs 12 kB) and LOVE FIGHT (19.09 kB vs 12 kB). No new dependency was added. The Our Home lazy chunk is 210.03 kB raw / 53.40 kB estimated transfer; the shared Three.js chunk is 578.44 kB raw / 121.38 kB estimated transfer.
 
-## Visual artifacts
+## Visual evidence
 
-- Six room renders: `screenshots/render/our-home-final-{entrance,living,kitchen,study,bedroom,balcony}.png`
-- Side-by-side and 50% overlays: `screenshots/compare/`
+- Six current renders: `screenshots/render/our-home-final-{entrance,living,kitchen,study,bedroom,balcony}.png`
+- Source/current side-by-side and 50% overlays: `screenshots/compare/`
 - Contact sheet: `screenshots/compare/reference-vs-3d-contact-sheet.webp`
-- Eight overview captures: `screenshots/overview/overview-{0,45,90,135,180,225,270,315}deg.png`
-- Lamp states: `screenshots/lighting/`
-- Mobile captures: `screenshots/mobile/`
+- Eight overview angles: `screenshots/overview/overview-{0,45,90,135,180,225,270,315}deg.png`
+- Nine fixture on/off pairs and contact sheet: `screenshots/lighting/fixture-*.webp`, `fixtures-on-off-contact-sheet.webp`
+- Mobile renders: `screenshots/mobile/`
 
-These images confirm the connected layout and camera coverage. They also show that the current interior is still visually much simpler than the references. The 2.5D source images do not contain enough depth information to recover exact hidden geometry or physically exact light values; unresolved surfaces remain inferred.
+Visible-pixel changes in the nine fixture pairs were: ENT-L01 4.452%, ENT-L02 0.821%, ENT-L03 0.514%, LIV-L01 12.489%, LIV-L02 4.886%, KIT-L01 11.810%, STU-L01 17.789%, BED-L01 7.494%, BAL-L01 6.529%. These numbers show that each fixture state changes the render; they do not measure photometric accuracy.
 
-## Route and static artifact
+## Rendering and performance notes
 
-- Local development route: `http://localhost:4200/our-home/` returned HTTP 200.
-- Public route: `https://daovanhung-dev.github.io/hung-quynh-our-story/our-home` returned HTTP 404, then GitHub Pages' fallback HTML booted the Angular route in Chromium. The 3D scene reached `ready` with no page errors. This is the already-published site, not the current local changes.
-- Pages base path remains `/hung-quynh-our-story/`. The local production artifact builds and verifies under that base path.
-- GitHub Pages is static hosting. Any image or model included in a future deployment will be public; the app has no access control.
+- The renderer uses ACES filmic tone mapping, warm hemisphere/directional fill, 512×512 VSM soft shadows (six blur samples desktop, four compact), and a capped DPR of 1.5 desktop / 1.25 compact.
+- Static room meshes are batched by compatible geometry attributes and material, while instanced foliage and interactive objects retain their behavior. Camera transitions render once per frame instead of drawing an extra pre-transition frame.
+- The model and its textures are generated from original Three.js geometry and local Canvas textures. No external model, texture URL, or new package was added; Three.js is already a project dependency under its MIT license.
+- The local route is `http://127.0.0.1:4200/our-home/`. A successful local build does not prove GitHub Pages deployment or a physical-device experience.
+- All content included in GitHub Pages is public. The route has no authentication; local progress is not access control.
 
-## Performance, lifecycle and remaining release work
+## Remaining work
 
-- The Our Home lazy chunk is 189.33 kB raw / 48.21 kB estimated transfer size in the final production build.
-- The renderer currently disables realtime shadow maps. This reduces render work but leaves dynamic cast shadows unavailable; the room lamp point lights and emissive materials remain active.
-- FPS on physical desktop/mobile devices, GPU and memory use, the 20-cycle route/resource-leak check, full nine-fixture before/after comparison, top-down/night/roof-on/roof-off views and visual owner sign-off are **NOT RUN**.
-- Gate C must be brought to an acceptable visual match and Gate D completed before calling the 3D redesign finished. Push and deploy require separate authorization.
+The user requested a more vivid and realistic model. This pass improves materials, lighting, shadows, foliage and scene performance, but the result remains a cozy, handcrafted low-poly interpretation rather than a photorealistic match. To close Gate C, the scene needs higher-detail authored 3D assets and richer texture maps based on approved references; hidden surfaces will still require artistic inference. Physical-device profiling and final visual sign-off also remain outstanding. Push and deployment were not authorized.

@@ -48,6 +48,18 @@ test('all six traversable portals have one canonical wall owner and connect the 
   assert.deepEqual(layout.getHousePath('entrance', 'kitchen'), ['entrance', 'living', 'kitchen']);
 });
 
+test('reference camera hides interior portal frames while preserving the cottage front door', () => {
+  const frontDoor = layout.HOUSE_PORTALS.find((portal) => portal.id === 'entrance-living');
+  const livingStudy = layout.HOUSE_PORTALS.find((portal) => portal.id === 'study-living');
+  const livingBalcony = layout.HOUSE_PORTALS.find((portal) => portal.id === 'living-balcony');
+  assert.ok(frontDoor && livingStudy && livingBalcony);
+  assert.equal(layout.shouldShowPortalInHouseView('reference', 'living', livingStudy), true);
+  assert.equal(layout.shouldShowPortalInHouseView('reference', 'living', livingBalcony), true);
+  assert.equal(layout.shouldShowPortalInHouseView('reference', 'entrance', frontDoor), true);
+  assert.equal(layout.shouldShowPortalInHouseView('focus', 'living', livingStudy), true);
+  assert.equal(layout.shouldShowPortalInHouseView('overview', 'living', livingBalcony), true);
+});
+
 test('window openings refer to declared walls and stay inside the wall height', () => {
   const wallIds = new Set(layout.HOUSE_WALLS.map((wall) => wall.id));
   for (const opening of layout.HOUSE_WINDOW_OPENINGS) {

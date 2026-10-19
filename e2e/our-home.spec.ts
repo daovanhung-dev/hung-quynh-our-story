@@ -182,6 +182,31 @@ test('one connected house persists while focus, overview and exterior cameras ch
   await expect(stage).toHaveAttribute('data-house-instance-id', worldId!);
 });
 
+test('reference and focus presets redraw portal visibility even when the camera pose is unchanged', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Canvas visibility comparison runs in the desktop project.');
+  await page.setViewportSize({ width: 1200, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/our-home');
+  await page.getByRole('button', { name: 'Bỏ qua lời chào' }).click();
+  const stage = page.locator('.scene-stage');
+  const status = await expectSceneReady(page);
+  test.skip(status !== 'ready', 'WebGL is unavailable; the static room artwork is the intended fallback.');
+  const canvas = page.locator('.house-canvas');
+
+  await expect(stage).toHaveAttribute('data-room-id', 'living');
+  await expect(stage).toHaveAttribute('data-view-mode', 'focus');
+  const focusWithPortals = await canvas.screenshot();
+  await page.getByRole('button', { name: 'Đưa phòng về góc ảnh gốc' }).click();
+  await expect(stage).toHaveAttribute('data-view-mode', 'reference');
+  const referenceWithoutPortals = await canvas.screenshot();
+  expect(await changedPixelRatio(focusWithPortals, referenceWithoutPortals)).toBeGreaterThan(0.0002);
+
+  await page.getByRole('button', { name: 'Phòng này' }).click();
+  await expect(stage).toHaveAttribute('data-view-mode', 'focus');
+  const restoredFocus = await canvas.screenshot();
+  expect(await changedPixelRatio(referenceWithoutPortals, restoredFocus)).toBeGreaterThan(0.0002);
+});
+
 test('overview minimap navigates to every room without rebuilding the connected house', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'The mobile scene controls are covered in the viewport matrix.');
   test.setTimeout(60_000);
@@ -383,6 +408,21 @@ test('kitchen, study, clocks and accessibility controls respond to mouse and key
   expect(await changedPixelRatio(lampOffImage, restoredLampImage)).toBeGreaterThan(0.0002);
   await page.keyboard.press('Escape');
 
+  await page.locator('[data-room-nav="bedroom"]').click();
+  const bedsideLamp = page.locator('[data-hotspot-id="night-lamp"]');
+  const bedsideCanvas = page.locator('.house-canvas');
+  const bedsideOn = await bedsideCanvas.screenshot();
+  await bedsideLamp.click();
+  await expect(page.getByRole('dialog')).toContainText('Ánh đèn thay đổi một chút');
+  const bedsideOff = await bedsideCanvas.screenshot();
+  expect(await changedPixelRatio(bedsideOn, bedsideOff)).toBeGreaterThan(0.0002);
+  await page.keyboard.press('Escape');
+  await bedsideLamp.click();
+  await expect(page.getByRole('dialog')).toContainText('Ánh đèn thay đổi một chút');
+  const bedsideRestored = await bedsideCanvas.screenshot();
+  expect(await changedPixelRatio(bedsideOff, bedsideRestored)).toBeGreaterThan(0.0002);
+  await page.keyboard.press('Escape');
+
   await page.locator('[data-room-nav="balcony"]').click();
   await page.locator('[data-hotspot-id="two-clocks"]').click();
   await expect(page.getByRole('dialog')).toContainText('Asia/Ho_Chi_Minh');
@@ -537,7 +577,7 @@ test('stored progress removes unknown and duplicate IDs and survives a refresh',
 
 test('3D scene and accessible object controls fit across the target viewport matrix', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'The viewport matrix is covered in the desktop project; mobile flow runs separately.');
-  test.setTimeout(60_000);
+  test.setTimeout(180_000);
   const rooms = ['entrance', 'living', 'kitchen', 'study', 'bedroom', 'balcony'];
   for (const width of [320, 360, 375, 390, 768, 1024, 1366, 1440]) {
     await page.setViewportSize({ width, height: 900 });

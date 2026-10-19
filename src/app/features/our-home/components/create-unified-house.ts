@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { HOUSE_PORTALS, HOUSE_WALLS, HOUSE_WINDOW_OPENINGS, HOUSE_WALL_HEIGHT, HOUSE_WALL_THICKNESS, HOUSE_ZONES, type HousePortalDefinition, type HouseWallDefinition } from '../content/house-layout.content';
+import { HOUSE_PORTALS, HOUSE_WALLS, HOUSE_WINDOW_OPENINGS, HOUSE_WALL_HEIGHT, HOUSE_WALL_THICKNESS, HOUSE_ZONES, shouldShowPortalInHouseView, type HousePortalDefinition, type HouseWallDefinition } from '../content/house-layout.content';
+import { HOUSE_MAIN_FIXTURES, type HouseMainFixtureId } from '../content/house-lights.content';
 import type { HouseRoomId } from '../models/our-home.model';
-import { createHouse3DRoom } from './house-3d-room';
+import { batchRoomMeshes, createHouse3DRoom } from './house-3d-room';
 
 export type HouseViewMode = 'focus' | 'reference' | 'overview' | 'exterior';
 
@@ -46,13 +47,131 @@ const colors = {
 } as const;
 
 const roomWallColor: Readonly<Record<HouseRoomId, string>> = {
-  entrance: colors.plaster,
-  living: '#e5c2b8',
-  kitchen: colors.plasterCream,
-  study: colors.plasterStudy,
-  bedroom: '#d4b4b1',
+  entrance: '#f0d1b5',
+  living: '#efd0c4',
+  kitchen: '#f5e3c7',
+  study: '#dfcfb6',
+  bedroom: '#e6c2bd',
   balcony: '#847885'
 };
+
+function createCanvasTexture(paint: (context: CanvasRenderingContext2D, size: number) => void, size = 384): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d');
+  if (context) paint(context, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createPlasterMaterial(color: string): THREE.MeshStandardMaterial {
+  const map = createCanvasTexture((context, size) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, size, size);
+    const wash = context.createLinearGradient(0, 0, size, size);
+    wash.addColorStop(0, 'rgba(255,249,238,.12)');
+    wash.addColorStop(.48, 'rgba(255,255,255,.015)');
+    wash.addColorStop(1, 'rgba(111,75,71,.09)');
+    context.fillStyle = wash;
+    context.fillRect(0, 0, size, size);
+    for (let index = 0; index < 760; index += 1) {
+      const x = (index * 73) % size;
+      const y = (index * 139) % size;
+      context.fillStyle = index % 3 ? 'rgba(255,247,234,.075)' : 'rgba(112,77,70,.04)';
+      context.fillRect(x, y, 1 + index % 2, 1 + (index % 3 === 0 ? 1 : 0));
+    }
+    for (let band = 0; band < 12; band += 1) {
+      const y = band * size / 12;
+      context.beginPath();
+      context.moveTo(0, y);
+      for (let x = 0; x <= size; x += 32) context.lineTo(x, y + Math.sin(x * .021 + band) * 1.5);
+      context.strokeStyle = band % 2 ? 'rgba(255,247,233,.04)' : 'rgba(119,80,71,.025)';
+      context.lineWidth = 1;
+      context.stroke();
+    }
+  });
+  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .04, roughness: .96, side: THREE.DoubleSide });
+}
+
+function createWoodMaterial(color: string, roughness: number, metalness = 0): THREE.MeshStandardMaterial {
+  const map = createCanvasTexture((context, size) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, size, size);
+    const grain = context.createLinearGradient(0, 0, 0, size);
+    grain.addColorStop(0, 'rgba(255,244,222,.12)');
+    grain.addColorStop(.52, 'rgba(255,239,219,.015)');
+    grain.addColorStop(1, 'rgba(50,29,24,.15)');
+    context.fillStyle = grain;
+    context.fillRect(0, 0, size, size);
+    for (let band = 0; band < 24; band += 1) {
+      const y = band * size / 24;
+      context.beginPath();
+      context.moveTo(0, y);
+      for (let x = 0; x <= size; x += 24) {
+        context.lineTo(x, y + Math.sin(x * .034 + band * 1.5) * 2 + Math.sin(x * .011 - band) * 1.1);
+      }
+      context.strokeStyle = band % 4 === 0 ? 'rgba(62,37,29,.14)' : 'rgba(255,239,217,.07)';
+      context.lineWidth = band % 4 === 0 ? 1.2 : .65;
+      context.stroke();
+    }
+  });
+  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .06, roughness, metalness });
+}
+
+function createFloorMaterial(color: string): THREE.MeshStandardMaterial {
+  const map = createCanvasTexture((context, size) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, size, size);
+    const plankHeight = size / 8;
+    for (let row = 0; row < 8; row += 1) {
+      const y = row * plankHeight;
+      const shade = row % 2 ? 'rgba(83,53,43,.035)' : 'rgba(255,244,220,.045)';
+      context.fillStyle = shade;
+      context.fillRect(0, y, size, plankHeight);
+      const offset = row % 2 ? size * .28 : 0;
+      for (let seam = -1; seam < 3; seam += 1) {
+        const x = offset + seam * size * .5;
+        context.fillStyle = 'rgba(88,61,48,.12)';
+        context.fillRect(x, y, 1.2, plankHeight);
+      }
+      context.fillStyle = 'rgba(99,67,51,.11)';
+      context.fillRect(0, y, size, 1.2);
+      for (let line = 0; line < 5; line += 1) {
+        const grainY = y + 8 + line * (plankHeight - 16) / 5;
+        context.beginPath();
+        context.moveTo(0, grainY);
+        for (let x = 0; x <= size; x += 28) context.lineTo(x, grainY + Math.sin(x * .025 + row + line) * 1.1);
+        context.strokeStyle = line % 2 ? 'rgba(255,239,212,.075)' : 'rgba(99,66,51,.055)';
+        context.lineWidth = .8;
+        context.stroke();
+      }
+    }
+  });
+  return new THREE.MeshStandardMaterial({ color: '#ffffff', map, bumpMap: map, bumpScale: .04, roughness: .88, metalness: .01 });
+}
+
+function createGlowPlane(name: string, position: readonly [number, number, number], width: number, height: number, color: string): THREE.Mesh {
+  const texture = createCanvasTexture((context, size) => {
+    const value = color.slice(1);
+    const red = Number.parseInt(value.slice(0, 2), 16);
+    const green = Number.parseInt(value.slice(2, 4), 16);
+    const blue = Number.parseInt(value.slice(4, 6), 16);
+    const glow = context.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size * .49);
+    glow.addColorStop(0, `rgba(${red},${green},${blue},.68)`);
+    glow.addColorStop(.38, `rgba(${red},${green},${blue},.34)`);
+    glow.addColorStop(.76, `rgba(${red},${green},${blue},.055)`);
+    glow.addColorStop(1, `rgba(${red},${green},${blue},0)`);
+    context.fillStyle = glow;
+    context.fillRect(0, 0, size, size);
+  }, 256);
+  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: .88, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  mesh.name = name;
+  mesh.position.set(...position);
+  return mesh;
+}
 
 export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
   const root = new THREE.Group();
@@ -81,6 +200,18 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
   buildUnifiedRoof(roof);
   buildBackGarden(structure);
 
+  for (const plate of foundation.children) {
+    if (plate instanceof THREE.Group && typeof plate.userData['focusRoomId'] === 'string') batchRoomMeshes(plate);
+  }
+  for (const floorZone of floors.children) if (floorZone instanceof THREE.Group) batchRoomMeshes(floorZone);
+  for (const wall of walls.children) {
+    if (wall instanceof THREE.Group) batchRoomMeshes(wall, (mesh) => mesh.name.startsWith('wall-cap:'));
+  }
+  for (const portal of portals.children) if (portal instanceof THREE.Group) batchRoomMeshes(portal);
+  for (const section of roof.children) if (section instanceof THREE.Group) batchRoomMeshes(section);
+  const backGarden = structure.getObjectByName('garden-behind-kitchen');
+  if (backGarden instanceof THREE.Group) batchRoomMeshes(backGarden);
+
   const zones = new Map<HouseRoomId, THREE.Group>();
   const objects = new Map<string, THREE.Object3D>();
   const interactionTargets = new Map<string, THREE.Object3D>();
@@ -102,6 +233,12 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
 
     if (zone.id === 'entrance') {
       buildConnectedEntrance(zoneGroup, anchors, lightRegistry, objects, interactionTargets);
+      batchRoomMeshes(zoneGroup);
+      for (const [key, object] of interactionTargets) {
+        if (object.userData['roomId'] === zone.id) interactionTargets.delete(key);
+      }
+      for (const key of objects.keys()) if (key.startsWith(`${zone.id}:`)) objects.delete(key);
+      collectObjects(zoneGroup, zone.id, objects, interactionTargets);
       continue;
     }
 
@@ -127,11 +264,11 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
-    object.castShadow = !object.name.startsWith('floorboard-seam-');
-    object.receiveShadow = object.name.startsWith('continuous-floor-cell-')
-      || object.name === 'continuous-house-plinth'
-      || object.name === 'entrance-porch-foundation'
-      || object.name === 'connected-front-porch-deck';
+    if (object.userData['shadowLayer']) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    const opaque = materials.every((material) => !material.transparent);
+    object.castShadow = opaque && !object.name.startsWith('floorboard-seam-');
+    object.receiveShadow = opaque;
   });
 
   let disposed = false;
@@ -153,9 +290,9 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
         section.visible = mode === 'exterior'
           || (entryRoofOnly && section.name === 'roof-entry-gable');
       }
-      for (const floor of floors.children) {
-        const roomId = floor.userData['floorRoomId'] as HouseRoomId | undefined;
-        floor.visible = mode !== 'focus' && mode !== 'reference' || roomId === focusedRoom;
+      for (const floorZone of floors.children) {
+        const roomId = floorZone.userData['floorRoomId'] as HouseRoomId | undefined;
+        floorZone.visible = mode !== 'focus' && mode !== 'reference' || roomId === focusedRoom;
       }
       for (const base of foundation.children) {
         const roomId = base.userData['focusRoomId'] as HouseRoomId | undefined;
@@ -193,10 +330,16 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
       }
       for (const portal of portals.children) {
         const id = portal.userData['portalId'];
-        const roomIds = [portal.userData['fromRoom'], portal.userData['toRoom']];
-        portal.visible = mode === 'exterior'
-          || (mode === 'overview' && id !== 'entrance-living')
-          || ((mode === 'focus' || mode === 'reference') && roomIds.includes(focusedRoom));
+        const definition = HOUSE_PORTALS.find((candidate) => candidate.id === id);
+        const portalWall = definition && HOUSE_WALLS.find((candidate) => candidate.id === definition.wallId);
+        const portalOnCutawayWall = Boolean(focusZone && portalWall && (
+          portalWall.axis === 'z-wall' ? portalWall.plane >= focusZone.center[2] : portalWall.plane >= focusZone.center[0]
+        ));
+        portal.visible = Boolean(
+          definition
+          && shouldShowPortalInHouseView(mode, focusedRoom, definition)
+          && !((mode === 'focus' || mode === 'reference') && portalOnCutawayWall)
+        );
       }
       for (const [id, group] of zones) {
         group.userData['focused'] = mode === 'focus' && id === focusedRoom;
@@ -225,15 +368,24 @@ export function createUnifiedHouse(lampOn = true): UnifiedHouseRuntime {
 export class HouseLightRegistry {
   private readonly roomGroups = new Map<HouseRoomId, THREE.Group>();
   private readonly roomStates = new Map<HouseRoomId, boolean>();
+  private readonly fixtureLights = new Map<HouseMainFixtureId, THREE.PointLight[]>();
+  private readonly fixtureStates = new Map<HouseMainFixtureId, boolean>();
 
   registerRoom(roomId: HouseRoomId, group: THREE.Group): void {
     this.roomGroups.set(roomId, group);
     this.roomStates.set(roomId, true);
     group.traverse((object) => {
-      if (object instanceof THREE.PointLight && object.userData['onIntensity'] === undefined) {
-        object.userData['onIntensity'] = object.intensity;
-        object.userData['offIntensity'] = 0.03;
-      }
+      if (!(object instanceof THREE.PointLight)) return;
+      if (object.userData['onIntensity'] === undefined) object.userData['onIntensity'] = object.intensity;
+      if (object.userData['offIntensity'] === undefined) object.userData['offIntensity'] = 0.03;
+      const fixtureId = object.userData['fixtureId'];
+      if (typeof fixtureId !== 'string') return;
+      const fixture = HOUSE_MAIN_FIXTURES.find((candidate) => candidate.id === fixtureId && candidate.room === roomId);
+      if (!fixture) return;
+      const entries = this.fixtureLights.get(fixture.id) ?? [];
+      entries.push(object);
+      this.fixtureLights.set(fixture.id, entries);
+      this.fixtureStates.set(fixture.id, object.userData['defaultOn'] !== false);
     });
   }
 
@@ -242,17 +394,69 @@ export class HouseLightRegistry {
     const group = this.roomGroups.get(roomId);
     group?.traverse((object) => {
       if (!(object instanceof THREE.PointLight)) return;
-      object.intensity = enabled ? Number(object.userData['onIntensity'] ?? object.intensity) : Number(object.userData['offIntensity'] ?? 0.03);
-      const bulb = object.userData['emissiveObject'];
-      if (bulb instanceof THREE.MeshStandardMaterial) {
-        const key = enabled ? 'onEmissiveIntensity' : 'offEmissiveIntensity';
-        bulb.emissiveIntensity = Number(object.userData[key] ?? (enabled ? 0.8 : 0.04));
-      }
+      this.setLightState(object, enabled);
+      const fixtureId = object.userData['fixtureId'];
+      if (typeof fixtureId === 'string' && this.isMainFixtureId(fixtureId)) this.fixtureStates.set(fixtureId, enabled);
     });
+  }
+
+  setFixtureEnabled(fixtureId: string, enabled: boolean): boolean {
+    if (!this.isMainFixtureId(fixtureId)) return false;
+    const lights = this.fixtureLights.get(fixtureId);
+    if (!lights?.length) return false;
+    this.fixtureStates.set(fixtureId, enabled);
+    for (const light of lights) this.setLightState(light, enabled);
+    return true;
+  }
+
+  getFixtureIds(): readonly HouseMainFixtureId[] {
+    return [...this.fixtureLights.keys()].sort();
+  }
+
+  isFixtureEnabled(fixtureId: string): boolean | undefined {
+    return this.isMainFixtureId(fixtureId) ? this.fixtureStates.get(fixtureId) : undefined;
   }
 
   isRoomEnabled(roomId: HouseRoomId): boolean {
     return this.roomStates.get(roomId) ?? true;
+  }
+
+  private isMainFixtureId(fixtureId: string): fixtureId is HouseMainFixtureId {
+    return HOUSE_MAIN_FIXTURES.some((fixture) => fixture.id === fixtureId);
+  }
+
+  private setLightState(light: THREE.PointLight, enabled: boolean): void {
+    light.intensity = enabled
+      ? Number(light.userData['onIntensity'] ?? light.intensity)
+      : Number(light.userData['offIntensity'] ?? 0.03);
+    const key = enabled ? 'onEmissiveIntensity' : 'offEmissiveIntensity';
+    const defaultIntensity = enabled ? 0.8 : 0.04;
+    const emitters = light.userData['emissiveObjects'] ?? light.userData['emissiveObject'];
+    const materials = Array.isArray(emitters) ? emitters : [emitters];
+    for (const material of materials) {
+      if (material instanceof THREE.MeshStandardMaterial) {
+        material.emissiveIntensity = Number(light.userData[key] ?? defaultIntensity);
+        const colorKey = enabled ? 'onColor' : 'offColor';
+        const color = light.userData[colorKey];
+        if (typeof color === 'string') material.color.set(color);
+      }
+    }
+    const bulbMaterial = light.userData['bulbMaterial'];
+    if (bulbMaterial instanceof THREE.MeshStandardMaterial) {
+      bulbMaterial.emissiveIntensity = Number(light.userData[enabled ? 'bulbOnEmissiveIntensity' : 'bulbOffEmissiveIntensity'] ?? (enabled ? 0.8 : 0.03));
+    }
+    const secondaryEmitter = light.userData['secondaryEmissiveObject'];
+    if (secondaryEmitter instanceof THREE.MeshStandardMaterial) {
+      secondaryEmitter.emissiveIntensity = Number(
+        light.userData[enabled ? 'secondaryOnEmissiveIntensity' : 'secondaryOffEmissiveIntensity'] ?? (enabled ? 0.2 : 0.01)
+      );
+    }
+    const glowObjects = light.userData['glowObjects'];
+    if (Array.isArray(glowObjects)) {
+      for (const object of glowObjects) {
+        if (object instanceof THREE.Object3D) object.visible = enabled;
+      }
+    }
   }
 }
 
@@ -342,28 +546,34 @@ function buildFloors(parent: THREE.Group): void {
   };
   for (const zone of HOUSE_ZONES) {
     if (zone.id === 'entrance') continue;
-    const material = new THREE.MeshStandardMaterial({ color: plankColors[zone.id], roughness: .8, metalness: .01 });
+    const floorZone = new THREE.Group();
+    floorZone.name = `floor-zone-${zone.id}`;
+    floorZone.userData['floorRoomId'] = zone.id;
+    const material = createFloorMaterial(plankColors[zone.id]);
     const floor = new THREE.Mesh(new THREE.BoxGeometry(zone.size[0] + .015, .06, zone.size[1] + .015), material);
     floor.name = `continuous-floor-cell-${zone.id}`;
     floor.position.set(zone.center[0], -.03, zone.center[2]);
-    floor.userData['floorRoomId'] = zone.id;
-    parent.add(floor);
+    floorZone.add(floor);
     if (zone.id !== 'balcony') {
+      const seamMaterial = new THREE.MeshStandardMaterial({ color: '#9a6f5e', roughness: .9 });
       for (let i = -2; i <= 2; i += 1) {
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(zone.size[0] - .18, .008, .018), new THREE.MeshStandardMaterial({ color: '#9a6f5e', roughness: .9 }));
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(zone.size[0] - .18, .008, .018), seamMaterial);
         seam.name = `floorboard-seam-${zone.id}-${i}`;
         seam.position.set(zone.center[0], .006, zone.center[2] + i * .78);
-        seam.userData['floorRoomId'] = zone.id;
-        parent.add(seam);
+        floorZone.add(seam);
       }
     }
+    parent.add(floorZone);
   }
 
+  const porchZone = new THREE.Group();
+  porchZone.name = 'floor-zone-entrance';
+  porchZone.userData['floorRoomId'] = 'entrance';
   const porch = new THREE.Mesh(new THREE.BoxGeometry(4.85, .12, 1.32), new THREE.MeshStandardMaterial({ color: '#b98768', roughness: .82 }));
   porch.name = 'connected-front-porch-deck';
   porch.position.set(0, -.01, 5.56);
-  porch.userData['floorRoomId'] = 'entrance';
-  parent.add(porch);
+  porchZone.add(porch);
+  parent.add(porchZone);
 }
 
 function buildSharedWalls(parent: THREE.Group, portalRoot: THREE.Group): ReadonlyMap<string, string> {
@@ -397,9 +607,10 @@ function buildSharedWalls(parent: THREE.Group, portalRoot: THREE.Group): Readonl
     wallGroup.userData['roomIds'] = [...connectedRooms];
     parent.add(wallGroup);
     const tone = wall.ownerRoom ? roomWallColor[wall.ownerRoom] : colors.plaster;
-    const material = new THREE.MeshStandardMaterial({ color: tone, roughness: .88, side: THREE.DoubleSide });
+    const material = createPlasterMaterial(tone);
     const wallHeight = wall.id === 'wall-entrance-front' ? 3.18 : HOUSE_WALL_HEIGHT;
     const [uMin, uMax] = wall.range;
+    const baseboardMaterial = createWoodMaterial(colors.wood, .84);
     const uMarks = uniqueSorted([uMin, uMax, ...openings.flatMap((opening) => [opening.center - opening.width / 2, opening.center + opening.width / 2])].filter((value) => value >= uMin - .001 && value <= uMax + .001));
     const yMarks = uniqueSorted([0, wallHeight, ...openings.flatMap((opening) => [opening.bottom, opening.top])].filter((value) => value >= 0 && value <= wallHeight));
     let segmentIndex = 0;
@@ -415,7 +626,7 @@ function buildSharedWalls(parent: THREE.Group, portalRoot: THREE.Group): Readonl
           wall.axis === 'x-wall'
             ? new THREE.BoxGeometry(HOUSE_WALL_THICKNESS + .035, .13, spanEnd - spanStart)
             : new THREE.BoxGeometry(spanEnd - spanStart, .13, HOUSE_WALL_THICKNESS + .035),
-          new THREE.MeshStandardMaterial({ color: colors.wood, roughness: .8 })
+          baseboardMaterial
         );
         baseboard.name = `wall-baseboard:${wall.id}:${ui}`;
         baseboard.userData['wallId'] = wall.id;
@@ -460,7 +671,7 @@ function addWallCap(parent: THREE.Group, wall: HouseWallDefinition, wallHeight: 
   const length = end - start;
   const mesh = new THREE.Mesh(
     wall.axis === 'x-wall' ? new THREE.BoxGeometry(.25, .13, length + .08) : new THREE.BoxGeometry(length + .08, .13, .25),
-    new THREE.MeshStandardMaterial({ color: colors.wood, roughness: .78 })
+    createWoodMaterial(colors.wood, .8)
   );
   mesh.name = `wall-cap:${wall.id}`;
   mesh.userData['wallId'] = wall.id;
@@ -697,9 +908,9 @@ function buildConnectedEntrance(
   entry.name = 'integrated-entrance-facade-and-garden';
   entry.position.z = -6.25;
   zone.add(entry);
-  const wood = new THREE.MeshStandardMaterial({ color: colors.deepWood, roughness: .78 });
-  const lightWood = new THREE.MeshStandardMaterial({ color: colors.lightWood, roughness: .8 });
-  const plaster = new THREE.MeshStandardMaterial({ color: '#ead0b7', roughness: .92 });
+  const wood = createWoodMaterial(colors.deepWood, .78);
+  const lightWood = createWoodMaterial(colors.lightWood, .8);
+  const plaster = createPlasterMaterial('#ead0b7');
   const glass = new THREE.MeshStandardMaterial({ color: '#a4c7c6', emissive: '#7c6247', emissiveIntensity: .2, roughness: .36, side: THREE.DoubleSide });
 
   // Decorative facade trims sit on the one shared exterior wall; the wall itself owns its openings.
@@ -760,8 +971,17 @@ function buildConnectedEntrance(
     cap.position.set(0, y, 0);
     sconce.add(cap);
   }
-  const sconceLamp = new THREE.PointLight('#ffd293', .52, 3.2, 2);
+  const sconceLamp = new THREE.PointLight('#ffd293', 2.4, 3.2, 2);
   sconceLamp.name = 'ENT-L01'; sconceLamp.position.set(0, 2.1, .18); sconce.add(sconceLamp);
+  sconceLamp.userData['fixtureId'] = 'ENT-L01';
+  sconceLamp.userData['emissiveObject'] = sconceGlassMaterial;
+  sconceLamp.userData['onEmissiveIntensity'] = 1.05;
+  sconceLamp.userData['offEmissiveIntensity'] = .035;
+  sconceLamp.userData['onColor'] = '#ffdf9e';
+  sconceLamp.userData['offColor'] = '#66534a';
+  const sconceGlow = createGlowPlane('ENT-L01 porch-sconce wall glow', [.98, 2.13, 5.112], 1.64, 1.82, '#f4b35f');
+  entry.add(sconceGlow);
+  sconceLamp.userData['glowObjects'] = [sconceGlow];
   sconce.position.set(.98, 0, 5.12);
   entry.add(sconce);
   addWindowLamp(entry, -2.05, 'ENT-L02', lights);
@@ -861,13 +1081,26 @@ function addFrontDoor(parent: THREE.Group, wood: THREE.Material, trim: THREE.Mat
 function addWindowLamp(parent: THREE.Group, x: number, id: string, _registry: HouseLightRegistry): void {
   const lamp = new THREE.Group();
   lamp.name = id;
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(.19, .34, 12, 1, true), new THREE.MeshStandardMaterial({ color: '#ffe2ad', emissive: '#ffc876', emissiveIntensity: .85, side: THREE.DoubleSide, roughness: .45 }));
+  const windowGlow = createGlowPlane(`${id} warm window glow`, [x, 1.92, 5.052], .92, 1.18, '#f6bd68');
+  windowGlow.userData['fixtureId'] = id;
+  lamp.add(windowGlow);
+  const shadeMaterial = new THREE.MeshStandardMaterial({ color: '#ffe2ad', emissive: '#ffc876', emissiveIntensity: .85, side: THREE.DoubleSide, roughness: .45 });
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(.19, .34, 12, 1, true), shadeMaterial);
   shade.name = `${id}-emissive-shade`;
   shade.position.set(x, 1.96, 4.88);
   lamp.add(shade);
-  const light = new THREE.PointLight('#ffdda7', .3, 2.8, 2);
+  const light = new THREE.PointLight('#ffdda7', 1.5, 2.8, 2);
   light.name = id;
   light.position.set(x, 1.75, 4.75);
+  light.userData['fixtureId'] = id;
+  light.userData['emissiveObject'] = shadeMaterial;
+  light.userData['onIntensity'] = 1.5;
+  light.userData['offIntensity'] = .02;
+  light.userData['onEmissiveIntensity'] = .85;
+  light.userData['offEmissiveIntensity'] = .035;
+  light.userData['onColor'] = '#ffe2ad';
+  light.userData['offColor'] = '#74604b';
+  light.userData['glowObjects'] = [windowGlow];
   lamp.add(light);
   parent.add(lamp);
 }
@@ -891,7 +1124,7 @@ function addMailbox(parent: THREE.Group, anchors: Map<string, THREE.Vector3>): v
 }
 
 function buildPorchGarden(parent: THREE.Group): void {
-  const deckMaterial = new THREE.MeshStandardMaterial({ color: '#b88462', roughness: .82 });
+  const deckMaterial = createWoodMaterial('#b88462', .84);
   const jointMaterial = new THREE.MeshStandardMaterial({ color: '#8e624d', roughness: .9 });
   const deck = new THREE.Mesh(new THREE.BoxGeometry(4.7, .14, 1.5), deckMaterial);
   deck.name = 'front-porch-wood-deck';

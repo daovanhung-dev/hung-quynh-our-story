@@ -165,3 +165,28 @@ The new 3D preview is a local Chromium emulation, not a physical-device check. A
 - Hùng can revise the copy in `content/house-copy.content.ts` and `content/letters.content.ts`, change the approved photo IDs in `content/photo-selection.ts`, and replace project-owned art under `public/our-home/rooms/` while preserving the square stage and hotspot-safe composition.
 - To add a room, update `HouseRoomId`, `room-map.content.ts`, add primary and fallback scene art, update the asset contract and the E2E room matrix, then rerun the documented checks.
 - To revert this implementation after it is committed, use `git revert <commit-sha>`. The supplied plan remains outside that commit; retain or separately edit this worklog as desired.
+
+### Follow-up: warmer, more detailed 3D presentation (2026-10-19)
+
+Hùng clarified that the 3D house should feel vivid and approach the colors and lighting in the approved room images. This pass improved the existing handcrafted model without adding a new runtime dependency or external asset: warmer ACES lighting, cached soft VSM shadows, more visible plaster/wood/fabric textures, fuller foliage, layered sofa cushions and a draped throw. The source reference WebPs and their hashes remain unchanged. Static mesh batching now preserves instanced plants and keeps interactive meshes separate; camera transitions draw once per frame. Desktop shadows use a 512×512 map with six blur samples (four on compact viewports) to retain the soft look at lower cost.
+
+The current model still reads as a cozy low-poly interpretation and does not yet match the detailed reference illustrations at high fidelity. The source images are 2.5D, so hidden surfaces need artistic inference. A later fidelity pass needs authored high-detail 3D models and richer texture maps. Physical-device performance and final visual sign-off remain outstanding.
+
+| Requirement | Implementation | Evidence/result |
+| --- | --- | --- |
+| Richer color, materials and light | `components/house-scene.component.ts`, `components/create-unified-house.ts`, `components/house-3d-room.ts` | ACES filmic tone mapping, warm hemisphere/key light, VSM soft shadows, textured plaster/wood/fabric, double-sided woven cloth, fuller plants, rounded sofa cushions and throw. All nine main fixtures have before/after captures. |
+| Keep rotation and room changes responsive | `components/house-scene.component.ts`, `components/create-unified-house.ts`, `components/house-3d-room.ts` | Compatible static meshes batch by geometry signature; instanced foliage is excluded from plain-mesh batching; camera updates render once per frame. The 8-width × 6-room desktop matrix passes. |
+| Lighting and content contracts | `content/house-lights.content.ts`; `test/house-lights-content.test.mjs`; `test/house-layout.test.mjs`; `e2e/our-home.spec.ts` | Nine fixture on/off pairs show changed pixels; 226 object records and nine primary fixtures validate. |
+| Visual QA evidence | `scripts/our-home/capture-visual-qa.mjs`; `docs/our-home-v2/screenshots/` | Captured six room comparisons, eight overview rotations, four room-lamp interactions, nine fixture pairs and two mobile views. `docs/our-home-v2/QA_REPORT.md` records the gate status and known limits. |
+
+| Verification | Result | Evidence |
+| --- | --- | --- |
+| `npm test` | PASS | 44/44 tests. |
+| `npm run check:scripts` | PASS | All script syntax checks passed. |
+| `npm run check:house-manifest` | PASS | 226 objects, six rooms, nine main fixtures and 18 mapped actions. |
+| `npm run our-home:visual-qa` | PASS | Six comparisons, eight rotations, nine fixture pairs and two mobile captures. The nine on/off changed-pixel ratios range from 0.514% to 17.789%. |
+| `npx playwright test e2e/our-home.spec.ts --workers=1 --reporter=line` | PASS | 29 passed, 5 skipped, 0 failed; 7.8 minutes. |
+| `npm run build:pages` | PASS | 1,520 artifact references checked, required letter hash intact, source photos excluded. Existing CSS budget warnings remain limited to LOVE TREASURE and LOVE FIGHT. |
+| `git diff --check` | PASS | No whitespace errors before the final documentation update. |
+
+The work remains local on `main`. The current direct local route is `http://127.0.0.1:4200/our-home/`. Hùng's supplementary plan file was left untouched and excluded from the commit. No push or deployment was performed. The Pages site is static and public; no application authentication was added.
