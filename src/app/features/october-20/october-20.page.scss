@@ -1,0 +1,104 @@
+:host { display:block; min-width:0; }
+.october-page {
+  --och-ink:#4d382f; --och-clay:#9c5e43; --och-gold:#e6b66f; --och-paper:#fff8e9;
+  min-height:100dvh; color:var(--och-ink); overflow:hidden;
+  background:radial-gradient(circle at 5% 0%,#fff1cf,transparent 40%),#f7e7cb;
+  font-family:'Be Vietnam Pro',system-ui,sans-serif;
+}
+button { cursor:pointer; }
+.letter-landing {
+  position:relative; min-height:100dvh; isolation:isolate; padding:34px 24px 86px;
+  background: radial-gradient(circle at 88% 10%,rgba(255,230,175,.82),transparent 26rem),
+    radial-gradient(circle at 0 90%,rgba(159,183,129,.23),transparent 32rem),
+    linear-gradient(145deg,#f8d9ab 0%,#f9edd7 38%,#fff7e9 70%,#f5e4c8 100%);
+}
+.letter-landing.is-overlay { position:fixed; inset:0; z-index:100; overflow:auto; padding-top:20px; animation:letter-appear .42s ease-out; }
+.close-letter { position:fixed; top:23px; right:25px; z-index:4; background:#885640; color:#fff8e9; border:0; padding:12px 17px; border-radius:22px; font-size:.75rem; box-shadow:0 10px 28px rgba(66,43,32,.22); }
+.letter-atmosphere { position:fixed; inset:0; pointer-events:none; opacity:.26; overflow:hidden; }
+.letter-atmosphere span { position:absolute; font-family:serif; font-size:6rem; color:#a7704f; }
+.letter-atmosphere span:nth-child(1) { left:3%; top:12%; }
+.letter-atmosphere span:nth-child(2) { right:5%; top:26%; font-size:4rem; }
+.letter-atmosphere span:nth-child(3) { left:9%; bottom:8%; color:#91a979; }
+.letter-sash { display:flex; justify-content:space-between; max-width:850px; margin:0 auto 24px; color:#846548; font-weight:700; font-size:.68rem; letter-spacing:.25em; }
+.letter-wrap { position:relative; max-width:850px; margin:auto; background:linear-gradient(94deg,rgba(234,194,144,.16),transparent 7%),var(--och-paper); box-shadow:0 32px 90px rgba(87,51,31,.18),0 0 0 1px rgba(139,86,50,.15); border:1px solid rgba(255,253,236,.92); border-radius:2px 2px 26px 26px; padding:clamp(28px,5.8vw,83px) clamp(22px,6.8vw,94px) 48px; }
+.letter-wrap::before,.letter-wrap::after { content:''; position:absolute; left:17px; right:17px; height:1px; background:rgba(158,103,63,.16); }
+.letter-wrap::before { top:17px; } .letter-wrap::after { bottom:17px; }
+.letter-head { text-align:center; }
+.envelope-mark { position:relative; display:grid; place-items:center; width:62px; height:62px; margin:0 auto 26px; border:1px solid #d6b58c; border-radius:50%; color:#9d674c; font-size:1.6rem; }
+.envelope-mark span { position:absolute; right:-7px; bottom:-5px; border-radius:50%; width:27px; height:27px; display:grid; place-items:center; background:#aa655a; font-size:1rem; color:#fff4df; }
+.letter-overline { font-size:.68rem; font-weight:700; letter-spacing:.24em; text-transform:uppercase; color:#997757; }
+h1,h2 { font-family:'Noto Serif Display',Georgia,serif; font-weight:400; }
+.letter-head h1 { font-size:clamp(2.5rem,6vw,5.15rem); line-height:1.12; letter-spacing:-.055em; margin:18px 0 18px; }
+.letter-head h1 em { font-weight:400; color:#a3644a; }
+.letter-intro { max-width:570px; margin:0 auto; font-size:.94rem; line-height:1.95; color:#776557; }
+.tiny-divider { font-size:1.1rem; color:#b68a5d; margin:34px 0 42px; letter-spacing:.4em; }
+.love-letter { font-size:clamp(.9rem,1.48vw,1.04rem); line-height:2.12; color:#4a3b34; overflow-wrap:anywhere; }
+.love-letter p { margin:0 0 1.65em; text-indent:0; }
+.love-letter p.opening-paragraph { text-align:center; font-family:'Noto Serif Display',Georgia,serif; font-size:1.35em; color:#9e5e45; margin-bottom:1.9em; }
+.love-letter strong { color:#8b4d40; font-weight:700; }
+.love-letter em { color:#8d6048; }
+.letter-end { padding-top:26px; border-top:1px solid #ddc5a8; text-align:center; }
+.signature { font:italic 1.45rem 'Noto Serif Display',Georgia,serif; color:#9c654d; }
+.letter-end > p { margin:18px auto 25px; max-width:420px; font-size:.82rem; color:#8b745f; line-height:1.75; }
+.primary-button { display:inline-flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:24px; min-height:60px; padding:14px 27px; border:0; border-radius:40px; background:linear-gradient(120deg,#8c5040,#b47453); box-shadow:0 13px 27px rgba(135,67,45,.22); color:#fff9e9; font-weight:700; text-align:center; font-size:.88rem; transition:transform .2s,box-shadow .2s; }
+.primary-button:not(:disabled):hover { transform:translateY(-3px); box-shadow:0 17px 35px rgba(135,67,45,.32); }
+.primary-button:disabled { opacity:.6; cursor:not-allowed; }
+.music-note { font-size:.7rem!important; max-width:460px!important; }
+.soft-button { border:1px solid #ad7451; color:#8b4e37; background:transparent; border-radius:50px; padding:12px 20px; }
+.letter-back { display:block; width:fit-content; color:#8e6046; text-decoration:none; margin:24px auto 0; font-size:.78rem; }
+
+
+
+.garden-experience {
+  --garden-ink:#5c4036;
+  min-height:calc(100dvh - 74px);
+  padding:0 clamp(14px,3.4vw,52px) 24px;
+  color:var(--garden-ink);
+  background:radial-gradient(ellipse at 50% -12%,#fff5df 0%,#f8e8d6 42%,#f4dfd5 100%);
+}
+.garden-topbar { display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:70px; max-width:1500px; margin:auto; border-bottom:1px solid rgba(133,89,68,.13); }
+.garden-identity { display:grid; gap:2px; color:#955b4d; text-decoration:none; }
+.garden-identity > span { font:700 1.16rem Georgia,serif; letter-spacing:.08em; }
+.garden-identity small { font-size:.58rem; letter-spacing:.19em; font-weight:700; }
+.garden-actions { display:flex; align-items:center; gap:9px; }
+.garden-actions button { min-height:42px; padding:9px 15px; border:1px solid rgba(146,91,75,.24); border-radius:32px; color:#754c40; background:rgba(255,250,239,.84); font-size:.7rem; font-weight:700; }
+.garden-actions button:hover,.camera-controls button:hover,.hotspot-button:hover { background:#fff1db; border-color:rgba(170,91,100,.43); transform:translateY(-1px); }
+.garden-heading { display:flex; justify-content:space-between; align-items:end; gap:24px; max-width:1500px; margin:0 auto; padding:19px 1px 17px; }
+.garden-eyebrow { color:#a56e5e; text-transform:uppercase; letter-spacing:.2em; font-size:.58rem; font-weight:800; }
+.garden-heading h1 { margin:6px 0 0; color:#614439; font:500 clamp(1.5rem,2.8vw,2.35rem)/1.15 'Noto Serif Display',Georgia,serif; letter-spacing:-.035em; }
+.garden-heading > p { max-width:345px; margin:0 0 2px; color:#856859; font-size:.72rem; line-height:1.6; text-align:right; }
+.garden-scene-wrap { position:relative; max-width:1500px; margin:0 auto; }
+.garden-scene-wrap.is-fallback::after { content:'Minh họa tĩnh'; position:absolute; top:15px; left:16px; z-index:5; padding:7px 12px; border-radius:20px; color:#77584c; background:rgba(255,248,231,.9); font-size:.62rem; }
+.scene-caption { position:absolute; right:16px; top:15px; z-index:3; display:flex; gap:14px; padding:8px 12px; border:1px solid rgba(255,255,255,.54); border-radius:25px; color:#765b4e; background:rgba(255,249,236,.72); backdrop-filter:blur(12px); font-size:.54rem; font-weight:700; letter-spacing:.11em; pointer-events:none; }
+.garden-footer { display:flex; justify-content:space-between; gap:14px; max-width:1500px; margin:17px auto 0; padding:0 3px 8px; color:#9b7d68; font-size:.62rem; }
+.primary-button:focus-visible,.soft-button:focus-visible,.garden-actions button:focus-visible,.letter-back:focus-visible { outline:3px solid #b84d67; outline-offset:3px; }
+@keyframes letter-appear { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+@media (max-width:700px) {
+  .letter-landing { padding:15px 10px 38px; }
+  .letter-landing.is-overlay { padding:10px 8px 34px; }
+  .letter-sash { padding:0 12px; font-size:.59rem; }
+  .letter-wrap { padding:35px 22px 36px; }
+  .letter-head h1 { font-size:2.65rem; }
+  .letter-intro { font-size:.8rem; }
+  .love-letter { font-size:.9rem; line-height:1.92; }
+  .signature { font-size:1.15rem; }
+  .close-letter { top:10px; right:11px; padding:10px 13px; }
+  .garden-experience { padding:0 9px 18px; }
+  .garden-topbar { min-height:63px; gap:8px; }
+  .garden-actions { gap:6px; }
+  .garden-actions button { min-height:39px; padding:8px 10px; font-size:.62rem; }
+  .garden-actions button:nth-child(2) { max-width:132px; white-space:normal; line-height:1.2; }
+  .garden-heading { display:block; padding:15px 4px 13px; }
+  .garden-heading h1 { font-size:1.56rem; }
+  .garden-heading > p { max-width:none; margin-top:7px; font-size:.67rem; text-align:left; }
+  .scene-caption { right:9px; top:9px; gap:8px; padding:7px 9px; font-size:.48rem; }
+  .garden-footer { flex-direction:column; gap:5px; font-size:.59rem; }
+}
+@media (max-width:380px) {
+  .garden-experience { padding-right:7px; padding-left:7px; }
+  .garden-identity small { letter-spacing:.12em; }
+  .garden-actions button { padding-right:8px; padding-left:8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .primary-button { transition:none!important; animation:none!important; }
+}

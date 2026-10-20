@@ -2,6 +2,15 @@ import type { HubItem } from '../models/hub.model';
 
 export const EVENT_ITEMS: readonly HubItem[] = [
   {
+    id: 'october-20-2026',
+    category: 'event',
+    title: 'Gửi vợ yêu · 20 tháng 10',
+    description: 'Một lá thư thật dài, một khu vườn mùa hạ và một trời thương nhớ dành cho Quỳnh.',
+    dateLabel: '20 · 10 · 2026',
+    route: '/october-20',
+    status: 'available'
+  },
+  {
     id: 'birthday-2026',
     category: 'event',
     title: 'Sinh nhật vợ yêu',

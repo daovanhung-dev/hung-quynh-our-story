@@ -8,6 +8,19 @@ const manifestPath = path.join(projectRoot, 'src', 'app', 'generated', 'memories
 const expectedBaseHref = '/hung-quynh-our-story/';
 const expectedLetterHash = '1752b77b6170143ff4ab77181da28d3a1a2e166d40c9901831f46bca58804186';
 const letterRelativePath = path.join('content', 'love-letter-miss-you.md');
+const expectedOctoberLetterHash = '7a3d15846f84080398baab89f3744ad15f5fa2a3d6b1811e5093425210285bbb';
+const octoberLetterRelativePath = path.join('content', 'october-20-letter.md');
+const octoberMusicRelativePath = path.join('mp3', 'Music_20_10.m4a');
+const octoberMusicFallbackRelativePath = path.join('mp3', 'Music_20_10.mp3');
+const octoberRemovedCharacterModels = [
+  'male-adult-02.glb', 'male-adult-09.glb', 'male-adult-11.glb', 'male-adult-20.glb',
+  'female-adult-05.glb', 'female-adult-08.glb', 'dreadnought-acoustic-guitar.glb'
+];
+const octoberNatureModels = [
+  path.join('october-20', 'models', 'sparrow-microsoft.glb'),
+  path.join('october-20', 'models', 'butterfly-rukh3d.gltf'),
+  path.join('october-20', 'models', 'quaternius-bamboo.glb')
+];
 const SOURCE_IMAGE = /\.(?:jpe?g|png|heic)$/i;
 
 async function exists(filePath) {
@@ -23,8 +36,32 @@ async function listFiles(directory) {
   return nested.flat();
 }
 
-for (const required of ['index.html', '404.html', '.nojekyll', 'favicon.svg', 'images/generated/memories/media-manifest.json', letterRelativePath]) {
+for (const required of ['index.html', '404.html', '.nojekyll', 'favicon.svg', 'images/generated/memories/media-manifest.json', letterRelativePath, octoberLetterRelativePath, octoberMusicRelativePath, octoberMusicFallbackRelativePath]) {
   if (!(await exists(path.join(artifactRoot, required)))) throw new Error(`Artifact thiếu: dist/our-story/${required}`);
+}
+
+for (const model of octoberRemovedCharacterModels) {
+  if (await exists(path.join(artifactRoot, 'october-20', 'models', model))) {
+    throw new Error(`Artifact October 20 không được chứa nhân vật hoặc guitar đã gỡ: ${model}`);
+  }
+}
+for (const relativePath of octoberNatureModels) {
+  const modelPath = path.join(artifactRoot, relativePath);
+  if (!(await exists(modelPath))) throw new Error(`Artifact thiếu model chim/bướm/tre 20/10: dist/our-story/${relativePath}`);
+}
+const bambooBytes = await readFile(path.join(artifactRoot, octoberNatureModels[2]));
+if (bambooBytes.toString('ascii', 0, 4) !== 'glTF' || bambooBytes.readUInt32LE(4) !== 2 || bambooBytes.length !== bambooBytes.readUInt32LE(8)) {
+  throw new Error('Model tre trong Pages phải là GLB glTF 2.0 hợp lệ.');
+}
+const butterflyModel = JSON.parse(await readFile(path.join(artifactRoot, octoberNatureModels[1]), 'utf8'));
+if (!butterflyModel.animations?.length || butterflyModel.buffers?.some((buffer) => !buffer.uri?.startsWith('data:'))) {
+  throw new Error('Model bướm trong Pages cần có animation và dữ liệu hình học nhúng.');
+}
+for (const relativePath of [
+  path.join('october-20', 'models', 'LICENSE-MIT.txt'),
+  path.join('october-20', 'models', 'ASSET_CREDITS.md')
+]) {
+  if (!(await exists(path.join(artifactRoot, relativePath)))) throw new Error(`Artifact thiếu giấy phép/ghi nguồn model: dist/our-story/${relativePath}`);
 }
 
 const houseRooms = ['entrance', 'living', 'kitchen', 'study', 'bedroom', 'balcony'];
@@ -85,6 +122,21 @@ if (sourceLetter.byteLength !== 10_220 || sourceLetter.toString('utf8').split('\
   throw new Error('Thư nguồn phải giữ nguyên 30 dòng và 10,220 bytes UTF-8.');
 }
 
+const [publicOctoberLetter, artifactOctoberLetter] = await Promise.all([
+  readFile(path.join(projectRoot, 'public', octoberLetterRelativePath)),
+  readFile(path.join(artifactRoot, octoberLetterRelativePath))
+]);
+for (const [label, bytes] of [['public 20/10 letter', publicOctoberLetter], ['Pages 20/10 letter', artifactOctoberLetter]]) {
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  if (hash !== expectedOctoberLetterHash) throw new Error(`${label} sai SHA-256 thư đã duyệt: ${hash}`);
+}
+if (!publicOctoberLetter.equals(artifactOctoberLetter)) {
+  throw new Error('Thư 20/10 trong Pages phải khớp byte-for-byte với public/content/october-20-letter.md.');
+}
+if (publicOctoberLetter.byteLength !== 11_004 || publicOctoberLetter.toString('utf8').split('\n').length - 1 !== 61) {
+  throw new Error('Thư 20/10 phải giữ nguyên 61 dòng và 11,004 bytes UTF-8.');
+}
+
 const manifest = await readFile(manifestPath, 'utf8');
 const assets = [...manifest.matchAll(/"(?:src|thumbnailSrc|displaySrc|mediumSrc|posterSrc|originalSrc)": "([^"]+)"/g)].map((match) => match[1]);
 const invalid = assets.filter((asset) => asset.startsWith('/') || asset.startsWith('public/'));
@@ -106,4 +158,4 @@ const leakedOriginals = artifactFiles.filter((filePath) => {
 });
 if (leakedOriginals.length > 0) throw new Error(`Artifact vẫn chứa ${leakedOriginals.length} ảnh gốc, ví dụ: ${leakedOriginals.slice(0, 5).join(', ')}`);
 
-console.log(`Static artifact OK: ${assets.length} asset references verified; connected-house GLB and local Draco decoder verified; letter hash verified; no Blender source or original images deployed.`);
+console.log(`Static artifact OK: ${assets.length} asset references verified; connected-house GLB and local Draco decoder verified; October 20 bench is empty and fauna/bamboo assets are included; removed character and guitar models are absent; both letters verified byte-for-byte; M4A and MP3 fallback included; no Blender source or original images deployed.`);

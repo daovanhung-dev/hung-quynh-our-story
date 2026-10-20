@@ -1,0 +1,68 @@
+:host { display:block; max-width:1500px; margin:14px auto 0; }
+.garden-eyebrow { color:#a56e5e; text-transform:uppercase; letter-spacing:.2em; font-size:.58rem; font-weight:800; }
+.camera-controls { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+.camera-controls button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:42px; padding:9px 15px; border:1px solid rgba(145,91,74,.22); border-radius:28px; color:#744f42; background:rgba(255,249,237,.8); font-size:.68rem; font-weight:700; transition:transform .18s,background .18s,border-color .18s; }
+.camera-controls button span { color:#aa665c; font-size:.95rem; }
+.hotspot-menu { position:relative; z-index:8; width:fit-content; margin:9px auto 0; }
+.hotspot-menu > summary { display:flex; align-items:center; gap:7px; min-height:37px; padding:7px 14px; border:1px solid rgba(145,91,74,.2); border-radius:24px; color:#744f42; background:rgba(255,249,237,.62); font-size:.63rem; font-weight:700; cursor:pointer; list-style:none; }
+.hotspot-menu > summary::-webkit-details-marker { display:none; }
+.hotspot-menu > summary span { color:#aa665c; font-size:.9rem; transition:transform .18s; }
+.hotspot-menu[open] > summary span { transform:rotate(180deg); }
+.hotspot-menu-panel { position:absolute; top:calc(100% + 8px); left:50%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; width:min(440px,calc(100vw - 28px)); padding:12px; border:1px solid rgba(154,108,81,.2); border-radius:17px; background:rgba(255,250,240,.97); box-shadow:0 14px 38px rgba(104,73,54,.16); transform:translateX(-50%); }
+.hotspot-menu-panel .hotspot-button { min-height:38px; padding:8px 10px; border:1px solid rgba(145,91,74,.17); border-radius:12px; color:#744f42; background:#fffaf0; font-size:.63rem; font-weight:700; text-align:left; }
+.hotspot-menu-panel .hotspot-button:hover { background:#fff1db; border-color:rgba(170,91,100,.43); }
+.hotspot-menu-panel .hotspot-button:focus-visible,.hotspot-menu > summary:focus-visible { outline:3px solid #b84d67; outline-offset:3px; }
+.garden-content-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr); gap:17px; margin-top:20px; align-items:stretch; }
+.garden-dream-card,.music-card { border:1px solid rgba(154,108,81,.19); border-radius:22px; background:rgba(255,250,240,.83); box-shadow:0 13px 34px rgba(104,73,54,.065); }
+.garden-dream-card { position:relative; display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center; gap:19px; overflow:hidden; padding:27px clamp(20px,3vw,40px); background:linear-gradient(125deg,rgba(255,250,240,.94),rgba(249,231,218,.91)); }
+.garden-dream-card::after { position:absolute; right:-31px; bottom:-65px; width:180px; height:180px; border:1px solid rgba(190,126,111,.16); border-radius:50%; content:""; }
+.garden-dream-mark { position:relative; z-index:1; display:grid; place-items:center; width:58px; height:58px; border:1px solid rgba(181,114,94,.25); border-radius:50%; color:#a95d68; background:#f8e6df; font:2rem Georgia,serif; }
+.garden-dream-card .garden-eyebrow { display:block; }
+.garden-dream-card h2,.music-card-heading h2 { margin:6px 0 0; color:#684a3d; font:500 clamp(1rem,1.6vw,1.28rem)/1.25 'Noto Serif Display',Georgia,serif; }
+.garden-dream-card p { max-width:540px; margin:13px 0 0; color:#785c4d; font:italic clamp(.94rem,1.35vw,1.12rem)/1.75 'Noto Serif Display',Georgia,serif; }
+.music-card { display:flex; flex-direction:column; align-items:stretch; padding:20px; }
+.music-card-heading { display:flex; align-items:center; gap:12px; }
+.music-card-heading small { color:#aa765d; letter-spacing:.16em; font-size:.54rem; font-weight:800; }
+.music-card-heading h2 { font-size:1.03rem; }
+.music-note-mark { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; color:#a65e68; background:#f6e2db; font-size:1.4rem; }
+.track-details { display:flex; align-items:center; gap:12px; min-height:67px; margin-top:18px; padding:11px 13px; border:1px solid rgba(159,112,87,.16); border-radius:15px; color:#a65e68; background:linear-gradient(125deg,#fff5e8,#f9e8df); }
+.track-details > span { display:grid; place-items:center; flex:0 0 38px; height:38px; border-radius:50%; color:#fff8e8; background:#a96665; font-size:1.15rem; }
+.track-details strong,.track-details small { display:block; }
+.track-details strong { color:#704b40; font-size:.68rem; }
+.track-details small { margin-top:4px; color:#96796b; font-size:.57rem; line-height:1.4; }
+.music-card > p { color:#907564; font-size:.62rem; line-height:1.55; }
+.music-card > p.music-off,.music-card > p.music-state,.music-card > p.music-error { flex:1; min-height:32px; margin:12px 0 13px; }
+.music-card > p.music-state { color:#8b5c56; }
+.music-card > p.music-error { color:#9d3f45; }
+.music-toggle { min-height:39px; border:0; border-radius:24px; color:#fff8e8; background:#96584c; font-size:.69rem; font-weight:700; }
+.music-toggle:hover { background:#7f473e; }
+.dialog-backdrop { position:fixed; inset:0; z-index:140; display:grid; place-items:center; padding:18px; background:rgba(53,37,35,.34); backdrop-filter:blur(9px); }
+.hotspot-dialog { position:relative; width:min(470px,100%); max-height:min(86dvh,720px); overflow:auto; padding:35px clamp(24px,5vw,48px) 30px; border:1px solid rgba(255,255,255,.88); border-radius:27px; color:#594238; background:linear-gradient(145deg,#fff8e9,#f8e6d9); box-shadow:0 28px 80px rgba(49,31,31,.28); text-align:center; animation:dialog-appear .22s ease-out; }
+.hotspot-dialog-close { position:absolute; top:13px; right:15px; display:grid; place-items:center; width:39px; height:39px; border:1px solid rgba(143,91,72,.22); border-radius:50%; color:#8b554c; background:#fffaf0; font-size:1.45rem; line-height:1; }
+.dialog-flower { display:grid; place-items:center; width:54px; height:54px; margin:0 auto 15px; border:1px solid rgba(181,114,94,.26); border-radius:50%; color:#aa5d6a; background:#f7e1dc; font:1.7rem Georgia,serif; }
+.hotspot-dialog .garden-eyebrow { margin:0; }
+.hotspot-dialog h2 { margin:9px 0 0; color:#70493d; font:500 clamp(1.5rem,4vw,2rem)/1.2 'Noto Serif Display',Georgia,serif; }
+.dialog-message { margin:16px 0 21px; color:#76584a; font:italic 1.02rem/1.75 'Noto Serif Display',Georgia,serif; }
+.dialog-primary,.dialog-secondary { display:block; width:100%; min-height:44px; margin-top:9px; padding:10px 15px; border-radius:24px; font-size:.72rem; font-weight:700; }
+.dialog-primary { border:0; color:#fff8e8; background:#96584c; }
+.dialog-secondary { border:1px solid rgba(148,93,72,.28); color:#805246; background:#fff9ed; }
+.camera-controls button:hover { background:#fff1db; border-color:rgba(170,91,100,.43); transform:translateY(-1px); }
+.camera-controls button:focus-visible,.music-toggle:focus-visible,.hotspot-dialog button:focus-visible { outline:3px solid #b84d67; outline-offset:3px; }
+@keyframes dialog-appear { from { opacity:0; transform:translateY(8px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (max-width:1050px) { .garden-content-grid { grid-template-columns:minmax(0,1.35fr) minmax(225px,.8fr); } }
+@media (max-width:700px) {
+  :host { margin-top:12px; }
+  .camera-controls { justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto; padding:2px 1px 5px; scrollbar-width:thin; }
+  .camera-controls button { flex:0 0 auto; min-height:40px; padding:8px 11px; font-size:.61rem; }
+  .hotspot-menu { margin:5px 0 0; }
+  .hotspot-menu-panel { left:0; grid-template-columns:1fr; width:min(330px,calc(100vw - 28px)); transform:none; }
+  .garden-content-grid { display:flex; flex-direction:column; gap:12px; margin-top:15px; }
+  .garden-dream-card { grid-template-columns:42px minmax(0,1fr); gap:12px; padding:20px 15px; border-radius:18px; }
+  .garden-dream-mark { width:42px; height:42px; font-size:1.55rem; }
+  .garden-dream-card h2 { font-size:1.08rem; }
+  .garden-dream-card p { margin-top:9px; font-size:.94rem; }
+  .music-card { padding:16px; border-radius:18px; }
+  .hotspot-dialog { padding:31px 23px 24px; border-radius:22px; }
+  .dialog-message { font-size:.96rem; }
+}
+@media (prefers-reduced-motion:reduce) { .hotspot-dialog { animation:none!important; } }

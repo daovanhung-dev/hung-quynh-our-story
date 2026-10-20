@@ -2,6 +2,8 @@ declare module 'three' {
   export class Color {
     constructor(color?: string | number);
     set(color: string | number): this;
+    setHex(color: number): this;
+    multiplyScalar(scalar: number): this;
   }
 
   export class Vector2 {
@@ -27,13 +29,24 @@ declare module 'three' {
     applyQuaternion(quaternion: Quaternion): this;
     transformDirection(matrix: Matrix4): this;
     normalize(): this;
+    dot(vector: Vector3): number;
+    cross(vector: Vector3): this;
+    projectOnPlane(normal: Vector3): this;
+    length(): number;
+    distanceTo(vector: Vector3): number;
     lerpVectors(start: Vector3, end: Vector3, alpha: number): this;
     lengthSq(): number;
     project(camera: Camera): this;
   }
 
   export class Quaternion {
+    setFromAxisAngle(axis: Vector3, angle: number): this;
     setFromEuler(euler: Euler): this;
+    setFromUnitVectors(from: Vector3, to: Vector3): this;
+    premultiply(quaternion: Quaternion): this;
+    multiply(quaternion: Quaternion): this;
+    invert(): this;
+    copy(quaternion: Quaternion): this;
   }
   export class Euler {
     constructor(x?: number, y?: number, z?: number, order?: string);
@@ -51,6 +64,8 @@ declare module 'three' {
     min: Vector3;
     max: Vector3;
     setFromObject(object: Object3D): this;
+    getCenter(target: Vector3): Vector3;
+    getSize(target: Vector3): Vector3;
   }
 
   export class Fog {
@@ -60,7 +75,7 @@ declare module 'three' {
   export class Object3D {
     name: string;
     position: Vector3;
-    rotation: { x: number; y: number; z: number };
+    rotation: { x: number; y: number; z: number; set(x: number, y: number, z: number, order?: string): void };
     scale: { x: number; y: number; z: number; set(x: number, y: number, z: number): void; setScalar(value: number): void };
     visible: boolean;
     castShadow: boolean;
@@ -70,13 +85,18 @@ declare module 'three' {
     uuid: string;
     userData: Record<string, unknown>;
     matrixWorld: Matrix4;
+    matrix: Matrix4;
     quaternion: Quaternion;
     add(...objects: Object3D[]): this;
     remove(...objects: Object3D[]): this;
-    getWorldPosition(target: Vector3): this;
+    getWorldPosition(target: Vector3): Vector3;
+    getWorldQuaternion(target: Quaternion): Quaternion;
     localToWorld(target: Vector3): Vector3;
+    worldToLocal(target: Vector3): Vector3;
     getObjectByName(name: string): Object3D | undefined;
     updateMatrixWorld(force?: boolean): void;
+    updateMatrix(): void;
+    lookAt(x: number | Vector3, y?: number, z?: number): void;
     addEventListener(type: string, listener: () => void): void;
     traverse(callback: (object: Object3D) => void): void;
     clear(): void;
@@ -89,7 +109,7 @@ declare module 'three' {
     background: Color | null;
     environment: Texture | null;
     environmentIntensity: number;
-    fog?: Fog;
+    fog?: Fog | FogExp2;
     clear(): void;
   }
 
@@ -120,10 +140,12 @@ declare module 'three' {
     index: BufferAttribute | null;
     clone(): this;
     applyMatrix4(matrix: Matrix4): this;
+    rotateX(angle: number): this;
     setFromPoints(points: Vector3[]): this;
     setAttribute(name: string, attribute: BufferAttribute): this;
     setIndex(index: number[]): this;
     computeVertexNormals(): this;
+    computeBoundingSphere(): void;
     dispose(): void;
   }
 
@@ -140,6 +162,18 @@ declare module 'three' {
 
   export class PlaneGeometry extends BufferGeometry {
     constructor(width: number, height: number);
+  }
+
+  export class CircleGeometry extends BufferGeometry {
+    constructor(radius?: number, segments?: number, thetaStart?: number, thetaLength?: number);
+  }
+
+  export class RingGeometry extends BufferGeometry {
+    constructor(innerRadius?: number, outerRadius?: number, thetaSegments?: number, phiSegments?: number, thetaStart?: number, thetaLength?: number);
+  }
+
+  export class ExtrudeGeometry extends BufferGeometry {
+    constructor(shape: Shape, options?: Record<string, unknown>);
   }
 
   export class BoxGeometry extends BufferGeometry {
@@ -181,7 +215,10 @@ declare module 'three' {
   export class Shape {
     moveTo(x: number, y: number): void;
     lineTo(x: number, y: number): void;
+    quadraticCurveTo(aX: number, aY: number, x: number, y: number): void;
+    bezierCurveTo(aX: number, aY: number, bX: number, bY: number, x: number, y: number): void;
     closePath(): void;
+    getPoints(divisions?: number): Vector2[];
   }
 
   export class ShapeGeometry extends BufferGeometry {
@@ -190,6 +227,9 @@ declare module 'three' {
 
   export class Texture {
     colorSpace: string;
+    anisotropy: number;
+    flipY: boolean;
+    needsUpdate: boolean;
     mapping: number;
     generateMipmaps: boolean;
     minFilter: number;
@@ -204,9 +244,11 @@ declare module 'three' {
   }
 
   export class Material {
+    name: string;
     map: Texture | null;
     side: number;
     transparent: boolean;
+    opacity: number;
     clone(): Material;
     dispose(): void;
   }
@@ -227,6 +269,10 @@ declare module 'three' {
   export class MeshBasicMaterial extends Material {
     constructor(parameters?: Record<string, unknown>);
     needsUpdate: boolean;
+  }
+
+  export class FogExp2 {
+    constructor(color: string | number, density: number);
   }
 
   export class LineBasicMaterial extends Material {
@@ -274,6 +320,7 @@ declare module 'three' {
     instanceColor: { needsUpdate: boolean } | null;
     setMatrixAt(index: number, matrix: Matrix4): void;
     setColorAt(index: number, color: Color): void;
+    computeBoundingSphere(): void;
   }
 
   export class Line extends Object3D {
@@ -283,7 +330,7 @@ declare module 'three' {
   }
 
   export class HemisphereLight extends Object3D {
-    constructor(skyColor: string, groundColor: string, intensity: number);
+    constructor(skyColor: string | number, groundColor: string | number, intensity: number);
     color: Color;
     groundColor: Color;
     intensity: number;
@@ -304,12 +351,13 @@ declare module 'three' {
   }
 
   export class PointLight extends Object3D {
-    constructor(color: string, intensity: number, distance: number, decay: number);
+    constructor(color: string | number, intensity: number, distance: number, decay: number);
     intensity: number;
+    distance: number;
   }
 
   export class SpotLight extends Object3D {
-    constructor(color: string, intensity: number, distance: number, angle: number, penumbra: number, decay: number);
+    constructor(color: string | number, intensity: number, distance: number, angle: number, penumbra: number, decay: number);
     target: Object3D;
   }
 
@@ -353,6 +401,7 @@ declare module 'three' {
     setAnimationLoop(callback: ((time: number) => void) | null): void;
     render(scene: Scene, camera: Camera): void;
     dispose(): void;
+    forceContextLoss(): void;
   }
 
   export const MathUtils: {
@@ -387,7 +436,9 @@ declare module 'three/addons/controls/OrbitControls.js' {
     constructor(object: Camera, domElement: HTMLElement);
     target: Vector3;
     enableDamping: boolean;
+    dampingFactor: number;
     enablePan: boolean;
+    screenSpacePanning: boolean;
     enableZoom: boolean;
     minDistance: number;
     maxDistance: number;

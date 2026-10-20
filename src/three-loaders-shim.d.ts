@@ -8,6 +8,7 @@ declare module 'three/addons/loaders/GLTFLoader.js' {
   }
 
   export class GLTFLoader {
+    setMeshoptDecoder(decoder: unknown): this;
     setDRACOLoader(loader: DRACOLoader): this;
     load(
       url: string,
@@ -17,6 +18,10 @@ declare module 'three/addons/loaders/GLTFLoader.js' {
     ): void;
     loadAsync(url: string): Promise<GLTF>;
   }
+}
+
+declare module 'three/addons/libs/meshopt_decoder.module.js' {
+  export const MeshoptDecoder: unknown;
 }
 
 declare module 'three/addons/loaders/DRACOLoader.js' {

@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Three.js scenes allocate real WebGL contexts; serialize visual tests to keep GPU memory stable.
+  workers: 1,
   reporter: 'list',
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:4200',

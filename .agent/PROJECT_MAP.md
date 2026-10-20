@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `/` | `features/home/home.page.ts` | Màn chào; `SiteEntryService` ghi nhận lần vào trong session và chuyển người đã quay lại tới `/events`. |
 | `/events` | `features/events/events.page.ts` | Hub lấy nội dung từ `core/content/hub.content.ts`, liên kết sinh nhật, LOVE FIGHT và Museum. |
+| `/october-20` | `features/october-20/october-20.page.ts` | Route lazy cho thư 20/10 và vườn hồng Three.js. Chỉ tạo scene khi vào vườn; bảy hotspot có nút HTML tương ứng, điều khiển camera giới hạn và artwork SVG dự phòng khi WebGL lỗi. CTA phát `public/mp3/Music_20_10.m4a` bằng player cục bộ với MP3 dự phòng; artifact verifier xác nhận cả hai track. Thư nguồn ở `public/content/october-20-letter.md`, có kiểm tra hash trong test và artifact verifier. |
 | `/our-home` | `features/our-home/our-home.page.ts` | Một nhà Three.js liên tục gồm sáu zone, dùng chung tường/cửa đã cắt opening; camera có chế độ phòng, toàn nhà và ngoại thất. Mỗi phòng giữ nội thất/hotspot riêng; ảnh lấy từ `MemoryService`, cùng năm thư, đồng hồ VN/Nhật, tiến trình cục bộ và player nhạc. Route lazy, có ảnh dự phòng khi WebGL không khả dụng; chưa có card Event Hub theo quyết định giữ link trực tiếp. |
 | `/birthday/home` | `features/birthday/birthday-home.component.ts` | Trang sinh nhật, lời chúc, bánh và ảnh lấy từ `MemoryService`. |
 | `/birthday` | `features/birthday/birthday.page.ts` → `birthday-experience.component.ts` | Hành trình chúc mừng → quà → phong thư → lá thư; dùng ảnh kỷ niệm, trạng thái journey và các liên kết ẩn tới `/japan-notes`, `/love-treasure`, `/unsaid`. |
@@ -89,6 +90,10 @@ flowchart LR
 
 `LoveFightPage` quản lý setup, điều khiển hỗ trợ accessibility, HUD, ending và gallery memory. `LoveFightGame` tạo `LoveFightScene`; các module engine tách combat/hitbox, chuyển động, input, combo, camera, projectile, AI, animation và VFX pool. Session/audio service nối game với Angular signals và asset nội bộ. `public/games/love-fight/manifest/runtime.manifest.json` và `data/love-fight-assets.ts` là catalog asset runtime. `LOVE_FIGHT_ASSET_PACK_v1` là tài liệu/asset tham khảo và bị loại khỏi bundle. Đường dẫn `public/games/sf2.zip` hiện chứa trang HTML challenge, không phải ZIP; app không dùng và build loại theo path.
 
+### October 20 / Three.js diorama
+
+`October20Page` fetches the unchanged letter before the visitor enters, then mounts `RoseGardenSceneComponent` on demand. The scene modules own deterministic rose placement, instanced layered petals, pavilion geometry, Quaternius bamboo with custom leaves, fauna animation and raycast picking. The wooden double bench intentionally stays empty; no character or guitar model is loaded or included in the static output. A licensed animated butterfly and sparrow join the bamboo on eased paths. MIT, CC0 and CC BY source credits are in `public/october-20/models/`. Bird, butterfly and foliage motion pause with the scene and stop under reduced motion. `GardenControlsComponent` mirrors all seven scene hotspots in accessible HTML and handles dialog focus and keyboard dismissal; the bench message describes the empty seat waiting for the couple. Its love note describes Hùng's wish to build this garden for Quỳnh. The page starts `public/mp3/Music_20_10.m4a` from the garden CTA with a local MP3 fallback, exposes play/pause controls, and stops/releases audio on route teardown. The October garden does not load or display couple photos. Reopening the letter pauses rendering while retaining the scene; leaving the route disposes the scene resources. Keep the local SVG fallback, Pages relative paths and reduced-motion behavior when changing this feature.
+
 ## Nguồn sự thật và file sinh tự động
 
 Khi thông tin khác nhau, ưu tiên theo thứ tự: mã ứng dụng và executable config hiện tại → tests/workflow/manifest → tài liệu hướng dẫn còn hiệu lực → kế hoạch cũ và ghi chú context trước đây. Hãy kiểm tra hành vi trước khi coi kế hoạch cũ là quy tắc hiện hành.
@@ -110,5 +115,5 @@ Khi thông tin khác nhau, ưu tiên theo thứ tự: mã ứng dụng và execu
 - Angular 22, TypeScript strict mode, Node `>=22.22.3`, npm; phiên bản và lệnh nằm trong `package.json`/`package-lock.json`.
 - Node built-in tests nằm trong `test/`: memory scanner, Museum asset/tối ưu hóa, LOVE FIGHT contract, Miss You content và Our Home content/asset contract.
 - Playwright E2E có `e2e/our-story.spec.ts` hiện hữu và `e2e/miss-you-secret-page.spec.ts` riêng; cấu hình viewport desktop Chromium và mobile trong `playwright.config.ts`.
-- `npm start` chạy prestart để tạo media và memory index; E2E gọi lệnh này khi khởi động web server.
+- `npm start` chạy prestart để tạo media và memory index; E2E gọi lệnh này khi khởi động web server. `playwright.config.ts` chạy một worker vì suite tạo nhiều WebGL scene nặng và chạy đồng thời làm mất context trên máy QA.
 - Xem [GITHUB_PAGES.md](GITHUB_PAGES.md) để biết quy trình build Pages và quy tắc artifact.
