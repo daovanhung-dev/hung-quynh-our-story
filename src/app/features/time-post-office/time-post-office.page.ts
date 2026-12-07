@@ -83,7 +83,7 @@ import {
         <section class="experience" [attr.data-phase]="phase()" role="dialog" aria-modal="true" aria-label="Bước vào tâm trí của chồng" tabindex="-1">
           @if (gameMounted()) {
             <app-time-post-office-game #gameFrame [inactive]="phase() !== 'game'"
-              (gameComplete)="onGameComplete()" (unavailable)="onGameUnavailable()"
+              (gameComplete)="onGameComplete()" (readLetterNow)="onReadLetterNow()" (unavailable)="onGameUnavailable()"
               (ready)="onGameReady()" (preloadStage)="onGamePreloadStage($event)" />
           }
 
@@ -289,6 +289,7 @@ export class TimePostOfficePage {
   private previousBodyOverflow = '';
   private gameCompleted = false;
   private readerReturnPhase: 'game' | 'gameFallback' = 'gameFallback';
+  private readerReturnFocus: 'gameMenu' | 'reward' | 'fallback' = 'fallback';
 
   private readonly onReducedMotionChange = (event: MediaQueryListEvent): void => this.reducedMotion.set(event.matches);
   private readonly onDocumentKeydown = (event: KeyboardEvent): void => {
@@ -443,6 +444,15 @@ export class TimePostOfficePage {
     if (this.phase() !== 'game' || !this.gameStarted() || this.gameCompleted) return;
     this.gameCompleted = true;
     this.readerReturnPhase = 'game';
+    this.readerReturnFocus = 'reward';
+    this.gameFrame?.setReaderAudioMuted(true);
+    this.beginRewardLetterReveal();
+  }
+
+  protected onReadLetterNow(): void {
+    if (this.phase() !== 'game' || !this.gameReady() || this.gameCompleted) return;
+    this.readerReturnPhase = 'game';
+    this.readerReturnFocus = 'gameMenu';
     this.gameFrame?.setReaderAudioMuted(true);
     this.beginRewardLetterReveal();
   }
@@ -478,6 +488,7 @@ export class TimePostOfficePage {
   protected openFallbackLetter(): void {
     if (this.phase() !== 'gameFallback') return;
     this.readerReturnPhase = 'gameFallback';
+    this.readerReturnFocus = 'fallback';
     this.gameFrame?.setReaderAudioMuted(true);
     this.startBackgroundMusic(true);
     this.beginRewardLetterReveal();
@@ -503,11 +514,15 @@ export class TimePostOfficePage {
     if (this.phase() !== 'reading') return;
     this.phase.set(this.readerReturnPhase);
     this.announcement.set(this.readerReturnPhase === 'game'
-      ? 'Đã khép thư. Em vẫn có thể nhận lại món quà ở màn kết thúc.'
+      ? this.readerReturnFocus === 'gameMenu'
+        ? 'Đã khép thư. Em có thể bắt đầu giấc mơ hoặc đọc lại thư từ menu.'
+        : 'Đã khép thư. Em vẫn có thể nhận lại món quà ở màn kết thúc.'
       : 'Đã khép thư. Em vẫn có thể mở lại lá thư.');
     if (this.readerReturnPhase === 'game') {
       this.gameFrame?.setReaderAudioMuted(false);
-      this.queueFocus(() => this.gameFrame?.focusRewardButton());
+      this.queueFocus(() => this.readerReturnFocus === 'gameMenu'
+        ? this.gameFrame?.focusReadNowButton()
+        : this.gameFrame?.focusRewardButton());
     } else {
       this.gameFrame?.setReaderAudioMuted(false);
       this.queueFocus(() => this.document.querySelector<HTMLElement>('.game-fallback-action')?.focus());
@@ -533,6 +548,7 @@ export class TimePostOfficePage {
     this.gameUnavailable.set(false);
     this.gameCompleted = false;
     this.readerReturnPhase = 'gameFallback';
+    this.readerReturnFocus = 'fallback';
     this.sceneFallback.set(false);
     this.zoomProgress.set(0);
     this.restoreBodyScroll();

@@ -4,7 +4,7 @@ import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { TIME_POST_OFFICE_GAME_URL } from './time-post-office.content';
 
 type GameMessage = { readonly type?: unknown; readonly stage?: unknown };
-type HostCommand = 'reader-open' | 'reader-close' | 'focus-reward' | 'activate' | 'suspend';
+type HostCommand = 'reader-open' | 'reader-close' | 'focus-reward' | 'focus-read-now' | 'activate' | 'suspend';
 
 @Component({
   selector: 'app-time-post-office-game',
@@ -28,6 +28,7 @@ type HostCommand = 'reader-open' | 'reader-close' | 'focus-reward' | 'activate' 
 export class TimePostOfficeGameComponent implements OnChanges, OnDestroy {
   readonly inactive = input(false);
   readonly gameComplete = output<void>();
+  readonly readLetterNow = output<void>();
   readonly unavailable = output<void>();
   readonly ready = output<void>();
   readonly preloadStage = output<'assets' | 'render'>();
@@ -46,6 +47,7 @@ export class TimePostOfficeGameComponent implements OnChanges, OnDestroy {
   private readonly onMessage = (event: MessageEvent<GameMessage>): void => {
     if (event.source !== this.frame?.nativeElement.contentWindow || event.origin !== this.gameOrigin) return;
     if (event.data?.type === 'time-post-office:game-complete') this.gameComplete.emit();
+    else if (event.data?.type === 'time-post-office:read-letter-now') this.readLetterNow.emit();
     else if (event.data?.type === 'time-post-office:webgl-unavailable') this.unavailable.emit();
     else if (event.data?.type === 'time-post-office:game-ready') this.ready.emit();
     else if (event.data?.type === 'time-post-office:preload-stage') {
@@ -86,6 +88,10 @@ export class TimePostOfficeGameComponent implements OnChanges, OnDestroy {
 
   focusRewardButton(): void {
     this.sendCommand('focus-reward');
+  }
+
+  focusReadNowButton(): void {
+    this.sendCommand('focus-read-now');
   }
 
   focusFrame(): void {

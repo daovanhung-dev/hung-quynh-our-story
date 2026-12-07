@@ -30,12 +30,154 @@
           <nav class="menu-actions" aria-label="Menu hành trình">
             <button id="start-btn" class="primary"><span class="menu-index">01</span><span class="menu-label">Bắt đầu khám phá</span><span class="button-arrow" aria-hidden="true">↗</span></button>
             <button id="continue-btn" class="secondary hidden"><span class="menu-index">02</span><span class="menu-label">Tiếp tục hành trình</span><span class="button-arrow" aria-hidden="true">→</span></button>
+            <button id="read-letter-now-btn" class="secondary" type="button" aria-label="Đọc thư ngay, bỏ qua thử thách">
+              <span class="menu-index">03</span><span class="menu-label">Đọc thư ngay</span><span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
           </nav>
+          <button id="open-walkthrough-btn" class="walkthrough-trigger" type="button" aria-haspopup="dialog" aria-controls="walkthrough-dialog">
+            Hướng dẫn chi tiết <span aria-hidden="true">·</span> Có lời giải và bí mật
+          </button>
           <div class="menu-foot">Lắng nghe nhé. Những điều Hùng thương em vẫn còn vang trong giấc mơ.</div>
         </div>
         <div class="scene-caption" aria-hidden="true"><span>GIẤC MƠ THỨ NHẤT</span><span>Những lá thư Hùng gửi Quỳnh</span></div>
         <div class="enter-hint"><kbd>ENTER</kbd><span>Bắt đầu khám phá giấc mơ của Hùng</span></div>
       </section>
+      <dialog id="walkthrough-dialog" aria-labelledby="walkthrough-title" aria-describedby="walkthrough-warning">
+        <div class="walkthrough-shell">
+          <header class="walkthrough-header">
+            <div>
+              <div class="eyebrow">CẨM NANG GIẤC MƠ</div>
+              <h2 id="walkthrough-title" tabindex="-1">Hướng dẫn từng bước</h2>
+              <p id="walkthrough-warning">Có tiết lộ lời giải. Hướng dẫn gồm đường chính, cả ba lá thư, ba mảnh ký ức và các bí mật tùy chọn.</p>
+            </div>
+            <button id="close-walkthrough-btn" class="walkthrough-close" type="button" aria-label="Đóng hướng dẫn">×</button>
+          </header>
+          <div class="walkthrough-layout">
+            <nav class="walkthrough-toc" aria-label="Mục lục hướng dẫn">
+              <a href="#guide-controls">Điều khiển</a>
+              <a href="#guide-zone-1">01 · Bìa sách</a>
+              <a href="#guide-zone-2">02 · Khe bút chì</a>
+              <a href="#guide-zone-3">03 · Bóng tách trà</a>
+              <a href="#guide-zone-4">04 · Vực sách</a>
+              <a href="#guide-zone-5">05 · Sau gáy sách</a>
+              <a href="#guide-zone-6">06 · Trạm đèn</a>
+              <a href="#guide-zone-7">07 · Tầng khuất</a>
+              <a href="#guide-zone-8">08 · Cầu giấy</a>
+              <a href="#guide-zone-9">09 · Căn gác</a>
+              <a href="#guide-secrets">Nhánh bí mật</a>
+            </nav>
+            <div class="walkthrough-content" tabindex="0" aria-label="Nội dung hướng dẫn">
+              <section id="guide-controls" class="guide-section guide-controls">
+                <p class="guide-kicker">BẮT ĐẦU TỪ ĐÂY</p>
+                <h3>Cách di chuyển và tương tác</h3>
+                <ul>
+                  <li><kbd>W A S D</kbd> hoặc phím mũi tên để đi tới, lùi và sang hai bên. Nhìn lên HUD để biết khu vực và mục tiêu hiện tại.</li>
+                  <li><kbd>Space</kbd> để nhảy; lấy đà trước những khe rộng. <kbd>C</kbd> hoặc <kbd>Ctrl</kbd> để cúi thấp và ẩn trong bóng râm.</li>
+                  <li>Đến gần vật thể đang phát sáng hoặc hiện lời nhắc rồi nhấn <kbd>E</kbd> để nhặt, dùng, leo hoặc vận hành. Khi đang cầm đồ, mang nó tới nơi được nhắc trên HUD rồi nhấn <kbd>E</kbd> lần nữa.</li>
+                  <li>Khi thư hay vật phẩm mở ra, hãy đọc gợi ý rồi nhấn <kbd>E</kbd> hoặc <kbd>Esc</kbd> để khép lại và tiếp tục. <kbd>Esc</kbd> cũng tạm dừng trò chơi.</li>
+                  <li>Trên điện thoại, dùng cụm phím cảm ứng ở hai góc dưới màn hình: cụm mũi tên để di chuyển; <strong>Nhảy</strong>, <strong>Dùng</strong>, <strong>Ẩn</strong> và nút tạm dừng để hành động.</li>
+                  <li>Nếu Quỳnh ngã, game đưa em về điểm nghỉ gần nhất. Tiến trình và các cơ chế đã mở được tự lưu trên trình duyệt.</li>
+                </ul>
+                <p class="guide-callout"><strong>Mẹo:</strong> lời nhắc dưới màn hình luôn cho biết phím cần dùng. Nếu chưa biết đường, hãy đọc mục tiêu mới trên HUD và các lời nhắn vừa nhặt.</p>
+              </section>
+
+              <details id="guide-zone-1" class="guide-chapter" open>
+                <summary><span>01</span><span>Bìa sách đầu tiên</span><span class="guide-tag">MỞ ĐẦU</span></summary>
+                <ol>
+                  <li>Tập đi quanh hốc đọc sách và nhìn các vật thể phát sáng. Nhặt mảnh ký ức thứ nhất ở hốc nhỏ gần lối bắt đầu; HUD sẽ tăng lên <strong>1 / 3</strong>.</li>
+                  <li><span class="guide-optional">Tùy chọn:</span> mở ngăn kéo cũ gần chồng sách. Nhấn <kbd>E</kbd> để lấy chìa khóa lên dây cót; giữ lại để dùng cho chiếc đồng hồ ở phía bên kia vực.</li>
+                  <li>Đi theo mục tiêu về phía khe giữa những cây bút. Có thể đẩy quả cầu giấy bằng <kbd>E</kbd> để xem nó lăn tới đâu; đây không phải điều kiện mở căn gác.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-2" class="guide-chapter">
+                <summary><span>02</span><span>Khe giữa những cây bút</span><span class="guide-tag">ĐƯỜNG CHÍNH</span></summary>
+                <ol>
+                  <li>Đến gần cây bút chì lớn và nhấn <kbd>E</kbd> để nhấc nó lên. Khi lời nhắc chỉ khe bên phải, mang bút tới mép khe đó.</li>
+                  <li>Nhấn <kbd>E</kbd> để đặt bút chì ngang qua hai gáy sách thành cầu. Đi chậm qua cầu; nếu Quỳnh ngã, thử lại từ checkpoint.</li>
+                  <li><span class="guide-optional">Gợi ý:</span> tìm chiếc thước gỗ. Lời nhắn của Hùng xác nhận các khe đều có thể vượt bằng cách lấy đà rồi nhảy tới chồng sách tiếp theo.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-3" class="guide-chapter">
+                <summary><span>03</span><span>Bóng tách trà của Hùng</span><span class="guide-tag">THƯ 2 · KÝ ỨC 2</span></summary>
+                <ol>
+                  <li>Khi bàn tay khổng lồ bắt đầu tìm Quỳnh, cúi bằng <kbd>C</kbd> hoặc <kbd>Ctrl</kbd> và nép sau gáy sách. Di chuyển trong vùng tối, đừng chạy qua luồng đèn đang quét.</li>
+                  <li>Trước khi tách trà bị nhấc đi, tìm phong thư phát sáng cạnh tách và nhặt lá thư thứ hai. Trong thư, Hùng nhắc rằng bóng sau gáy sách và hơi trà có thể che chở.</li>
+                  <li>Nhặt mảnh ký ức thứ hai gần tách trà để đạt <strong>2 / 3</strong>. Dùng hơi nước tách trà làm màn che trong khoảng 10 giây nếu cần băng qua vùng bị soi.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-4" class="guide-chapter">
+                <summary><span>04</span><span>Vực sâu giữa chồng sách</span><span class="guide-tag">ĐƯỜNG CHÍNH</span></summary>
+                <ol>
+                  <li>Lấy đà và nhảy lần lượt qua ba chồng sách. Canh hướng giữa các cú nhảy; chiếc thước gỗ là hint về khoảng cách.</li>
+                  <li><span class="guide-optional">Nhánh chìa khóa:</span> dùng chìa khóa từ ngăn kéo lên dây chiếc đồng hồ cũ bên kia vực. Chìa không mất sau khi dùng và tiếng tích tắc đánh thức căn phòng.</li>
+                  <li>Thắp nến để tạo một vùng an toàn nhỏ trước luồng đèn đang quét. Nến giúp quan sát lối đi; không thay thế việc cúi trong bóng râm khi bàn tay đang tìm Quỳnh.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-5" class="guide-chapter">
+                <summary><span>05</span><span>Lối nhỏ sau gáy sách</span><span class="guide-tag">THƯ 1</span></summary>
+                <ol>
+                  <li>Theo hành lang sau gáy sách rồi tìm chiếc thang nhỏ. Đến sát thang và nhấn <kbd>E</kbd> để leo; dùng <kbd>W</kbd>/<kbd>S</kbd> lên xuống, <kbd>E</kbd> để rời thang.</li>
+                  <li>Lên tới đỉnh thang và nhặt lá thư thứ nhất. Hùng nhắn đừng vội đuổi theo ánh đèn xa; hãy nhìn lại vì một lối đi chỉ hiện ra khi Quỳnh quay đầu.</li>
+                  <li>Quan sát đường vừa đi và tiếp tục theo hành lang để xuống mặt kệ. Mục tiêu tiếp theo là tìm đủ ba lá thư và gửi chúng dưới đèn bàn.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-6" class="guide-chapter">
+                <summary><span>06</span><span>Trạm đèn trong giấc mơ</span><span class="guide-tag">THƯ 3 · GỬI THƯ</span></summary>
+                <ol>
+                  <li>Tìm phong thư phát sáng cạnh khu vực bàn máy chữ và nhặt lá thư thứ ba. Nếu HUD chưa hiện <strong>3 / 3</strong>, quay lại tìm thư còn thiếu ở đỉnh thang hoặc cạnh tách trà.</li>
+                  <li>Đến hòm thư dưới đèn bàn và nhấn <kbd>E</kbd> để gửi cả ba lá. Chỉ sau khi HUD xác nhận đã gửi thư, hãy tìm công tắc đèn bàn.</li>
+                  <li><span class="guide-optional">Gợi ý:</span> xoay quả cầu sao để làm dịu luồng đèn trong chốc lát. Sau khi gửi thư, nhấn <kbd>E</kbd> ở công tắc để tắt đèn; hành lang bí mật sau giá sách sẽ mở ra.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-7" class="guide-chapter">
+                <summary><span>07</span><span>Tầng khuất dưới giá sách</span><span class="guide-tag">KÝ ỨC 3 · CÂU ĐỐ</span></summary>
+                <ol>
+                  <li>Khám phá tầng dưới và nhặt mảnh ký ức thứ ba trong khu lưu trữ để đạt <strong>3 / 3</strong>. Ba mảnh ký ức ghép thành lời Hùng: <em>“Đừng sợ, anh vẫn để lại một ngọn đèn cho em.”</em></li>
+                  <li>Tìm cần gạt gần thang nâng và nhấn <kbd>E</kbd> để cấp điện. Khi mục tiêu báo thang đã thức, bước lên sàn nâng và nhấn <kbd>E</kbd> để đi tới đầu cầu giấy.</li>
+                  <li><span class="guide-optional">Lối tắt đầy đủ:</span> mở chiếc vali cũ để lấy tay quay; mang tay quay tới xe sách dưới hành lang và lắp vào. Chờ xe dừng rồi leo lên thân xe để tới tầng trên mà không cần thang nâng.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-8" class="guide-chapter">
+                <summary><span>08</span><span>Cây cầu ghép từ trang giấy</span><span class="guide-tag">ĐƯỜNG CHÍNH</span></summary>
+                <ol>
+                  <li>Tìm máy chữ cạnh thang nâng và nhấn <kbd>E</kbd>. Máy sẽ in lần lượt ba trang giấy, ghép thành con đường tới căn gác.</li>
+                  <li>Đi theo từng trang giấy đã in. Trên cầu hẹp, giữ một hướng ổn định và chỉnh nhẹ để giữ thăng bằng.</li>
+                  <li>Nếu cần quay lại, dùng ống nhòm ở điểm quan sát để nhìn hành lang từ trên cao; nhấn <kbd>E</kbd> hoặc <kbd>Esc</kbd> để hạ ống nhòm.</li>
+                </ol>
+              </details>
+
+              <details id="guide-zone-9" class="guide-chapter">
+                <summary><span>09</span><span>Căn gác phía xa</span><span class="guide-tag">KẾT THÚC</span></summary>
+                <ol>
+                  <li>Ở hiên căn gác, tìm cần gạt cửa và nhấn <kbd>E</kbd>. Khi cửa mở và đèn căn gác sáng, đi theo cầu giấy tới cửa.</li>
+                  <li>Bước vào căn gác để hoàn thành nhiệm vụ. Màn kết thúc sẽ hiện nút <strong>Đọc lá thư của Hùng</strong>; bấm nút đó để mở bức thư quà tặng cuối cùng.</li>
+                </ol>
+              </details>
+
+              <details id="guide-secrets" class="guide-chapter guide-secrets">
+                <summary><span>✦</span><span>Nhánh bí mật và các hint tùy chọn</span><span class="guide-tag">KHÁM PHÁ THÊM</span></summary>
+                <ul>
+                  <li><strong>Quả địa cầu:</strong> xoay địa cầu để lộ lời nhắn ở mặt sau; đến gần và nhấn <kbd>E</kbd> lần nữa để đọc. Hint của Hùng nói lối quay lại đôi khi mở ra đường đi mới.</li>
+                  <li><strong>Kính lúp:</strong> soi về phía bàn để làm các vật thể có thể tương tác phát sáng trong 12 giây; tranh thủ tìm cần gạt hoặc vật phẩm khó thấy.</li>
+                  <li><strong>Kính viễn vọng:</strong> nhìn hành lang từ điểm cao để thấy tuyến đường thay thế; nhấn <kbd>E</kbd>/<kbd>Esc</kbd> để quay lại góc nhìn thường.</li>
+                  <li><strong>Hộp nhạc:</strong> lên dây cót để tiếng nhạc che bước chân trong 12 giây, rồi đi qua vùng đèn giám sát.</li>
+                  <li><strong>Hơi trà:</strong> đứng trong làn hơi để làm mờ bóng Quỳnh trong 10 giây. <strong>Quả cầu sao:</strong> xoay để làm dịu đèn trong chốc lát. <strong>Nến:</strong> tạo vùng an toàn nhỏ.</li>
+                  <li><strong>Chuyến tàu đồ chơi:</strong> lên tàu và đi tới sân ga phía tây; xuống tàu để tiếp tục khám phá hành lang.</li>
+                  <li><strong>Cổng tắt:</strong> kéo cổng từ phía có chốt để mở đường trở về chồng sách ban đầu. Nếu chốt nằm phía bên kia, hãy vòng qua hành lang để mở từ phía còn lại.</li>
+                  <li><strong>Ba mảnh ký ức:</strong> hốc đọc sách ban đầu → cạnh tách trà → khu lưu trữ ở tầng dưới. <strong>Ba lá thư:</strong> đỉnh thang → cạnh tách trà → cạnh máy chữ. HUD hiển thị tiến trình từng bộ sưu tập.</li>
+                </ul>
+              </details>
+            </div>
+          </div>
+        </div>
+      </dialog>
       <header id="hud" class="hidden" aria-label="Trạng thái giấc mơ">
         <div class="chapter"><span id="zone-index">01 / 09</span><strong id="zone-name">Bìa sách đầu tiên</strong></div>
         <div id="objective" class="objective">Tìm lối lên căn gác sáng đèn trong giấc mơ của Hùng.</div>

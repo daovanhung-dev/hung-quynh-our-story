@@ -270,6 +270,7 @@ test('Above the Desk build is local, complete, and connected to the letter rewar
   assert.doesNotMatch(index, /(?:src|href)="\/(?!\/)/, 'nested app has no origin-root asset URL');
   assert.match(credits, /babd940dbe4234cfa4cba9362dbce2519d730471/);
   assert.match(bridge, /time-post-office:game-complete/);
+  assert.match(bridge, /time-post-office:read-letter-now/);
   assert.match(bridge, /time-post-office:webgl-unavailable/);
   assert.match(bridge, /time-post-office:game-ready/);
   assert.match(bridge, /time-post-office:bridge-ready/);
@@ -279,6 +280,8 @@ test('Above the Desk build is local, complete, and connected to the letter rewar
   assert.match(bridge, /data-key="Space"/);
   assert.match(bridge, /prefers-reduced-motion/);
   assert.match(bridge, /reader-open/);
+  assert.match(bridge, /focus-read-now/);
+  assert.match(bridge, /#start.*classList\.contains\('visible'\)/s);
   assert.match(bridge, /const objectives = dreamCopy\.objectives/);
   assert.match(bridge, /const prompts = new Map/);
   assert.match(bridge, /const dynamicCopy = dreamCopy\.dynamic/);
@@ -293,6 +296,17 @@ test('Above the Desk build is local, complete, and connected to the letter rewar
   assert.match(index, /<html lang="vi">/);
   assert.match(index, /Giấc mơ của Hùng/);
   assert.match(index, /Bắt đầu khám phá/);
+  assert.match(index, /id="read-letter-now-btn"/);
+  assert.match(index, /id="open-walkthrough-btn"/);
+  assert.match(index, /id="walkthrough-dialog"/);
+  assert.equal([...index.matchAll(/id="guide-zone-\d+"/g)].length, 9, 'walkthrough covers all nine dream zones');
+  assert.match(index, /id="guide-secrets"/);
+  for (const collectible of ['lá thư thứ nhất', 'lá thư thứ hai', 'lá thư thứ ba', 'mảnh ký ức thứ nhất', 'mảnh ký ức thứ hai', 'mảnh ký ức thứ ba']) {
+    assert.ok(index.toLocaleLowerCase('vi').includes(collectible), `${collectible} is included in the full walkthrough`);
+  }
+  for (const hint of ['quả địa cầu', 'kính lúp', 'kính viễn vọng', 'hộp nhạc', 'tay quay', 'tàu đồ chơi']) {
+    assert.ok(index.toLocaleLowerCase('vi').includes(hint), `${hint} is covered as a puzzle hint or secret`);
+  }
   assert.match(index, /Khép lời nhắn và tiếp tục/);
   assert.match(index, /Quỳnh đang khám phá/);
   assert.equal(dreamCopy.zoneNames.size, 9);
@@ -309,9 +323,13 @@ test('Above the Desk build is local, complete, and connected to the letter rewar
   assert.match(gameComponent, /event\.source !== this\.frame\?\.nativeElement\.contentWindow/);
   assert.match(gameComponent, /event\.origin !== this\.gameOrigin/);
   assert.match(gameComponent, /time-post-office:game-complete/);
+  assert.match(gameComponent, /time-post-office:read-letter-now/);
+  assert.match(gameComponent, /focusReadNowButton/);
   assert.match(gameComponent, /time-post-office:game-ready/);
   assert.match(gameComponent, /time-post-office:bridge-ready/);
   assert.match(page, /\[inactive\]="phase\(\) !== 'game'"/);
+  assert.match(page, /onReadLetterNow\(\)/);
+  assert.match(page, /this\.readerReturnFocus = 'gameMenu'/);
   assert.match(gameComponent, /visibility:hidden;opacity:0;pointer-events:none/);
 
   const models = gameFiles.filter((file) => file.startsWith(resolve(gameRoot, 'assets/models/')) && file.endsWith('.glb'));

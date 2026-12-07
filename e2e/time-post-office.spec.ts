@@ -65,18 +65,17 @@ async function captureNarrationCaption(page: import('@playwright/test').Page) {
 }
 
 async function mockGameFrame(page: import('@playwright/test').Page) {
+  const gameIndexPath = resolve(process.cwd(), 'public/time-post-office/above-the-desk/index.html');
+  const gameIndex = await readFile(gameIndexPath, 'utf8');
+  const mockedIndex = gameIndex.replace(
+    /<script type="module"[^>]*><\/script>/,
+    '<script>window.__timePostOfficeGameMocked = true;</script>'
+  );
+  if (mockedIndex === gameIndex) throw new Error('Could not replace the WebGL game bundle in the iframe fixture.');
   await page.route('**/time-post-office/above-the-desk/index.html', (route) => route.fulfill({
     status: 200,
     contentType: 'text/html; charset=utf-8',
-    body: `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Giấc mơ của Hùng · Quỳnh khám phá</title><style>.screen{display:none}.screen.visible{display:block}</style></head><body>
-      <div id="app"><h1 id="game-title">Giấc mơ của Hùng</h1><div id="loading"><p id="loading-status">Đang đánh thức thế giới trong mơ</p></div>
-      <section id="complete" class="screen" aria-labelledby="ending-title"><h1 id="ending-title">Lá thư trước bình minh.</h1>
-      <p id="ending-copy">Hành trình đã khép lại.</p><div id="journey-time"></div><nav class="menu-actions"></nav></section>
-      <section id="render-recovery" class="screen"></section><header id="hud" class="hidden"></header>
-      <label>Âm lượng <input id="volume" type="range" min="0" max="1" value="0.65"></label>
-      <input id="shake" type="checkbox"><div id="controls" class="hidden"></div></div>
-      <script src="./time-post-office-dream-copy.js"></script>
-      <script src="./time-post-office-bridge.js"></script></body></html>`
+    body: mockedIndex
   }));
 }
 
@@ -134,9 +133,41 @@ test('the desk game reward handoff opens the letter reader', async ({ page }) =>
   await nestedWindow!.evaluate(() => document.querySelector('#loading')?.classList.add('done'));
   await expect(experience).toHaveAttribute('data-phase', 'game', { timeout: 5_000 });
   await expect(frame.locator('#time-post-office-reward')).toBeAttached({ timeout: 20_000 });
+
+  const guideButton = frame.getByRole('button', { name: /Hướng dẫn chi tiết/ });
+  await expect(guideButton).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await guideButton.click();
+  const guideDialog = frame.locator('#walkthrough-dialog');
+  await expect(guideDialog).toBeVisible();
+  await expect(frame.getByRole('heading', { name: 'Hướng dẫn từng bước' })).toBeFocused();
+  await expect(frame.locator('.guide-chapter')).toHaveCount(10);
+  await expect(guideDialog).toContainText('mảnh ký ức thứ nhất');
+  await expect(guideDialog).toContainText('lá thư thứ nhất');
+  await expect(guideDialog).toContainText('mảnh ký ức thứ ba');
+  await expect(guideDialog).toContainText('Nhánh bí mật');
+  await expect.poll(() => frame.locator('.walkthrough-content').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await frame.getByRole('link', { name: /09 · Căn gác/ }).click();
+  await expect(frame.locator('#guide-zone-9')).toHaveAttribute('open', '');
+  await guideDialog.press('Escape');
+  await expect(guideDialog).toBeHidden();
+  await expect(guideButton).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  const readNowButton = frame.getByRole('button', { name: /Đọc thư ngay/ });
+  await expect(readNowButton).toBeVisible();
+  await readNowButton.click();
+  await expect(experience).toHaveAttribute('data-phase', 'opening');
+  await expect(experience).toHaveAttribute('data-phase', 'reading', { timeout: 7_000 });
+  await expect(page.getByRole('heading', { level: 2, name: expectedLetter.title })).toBeVisible();
+  await page.getByRole('button', { name: 'Khép thư và trở lại phong bì' }).click();
+  await expect(experience).toHaveAttribute('data-phase', 'game');
+  await expect(readNowButton).toBeFocused();
+
   const hasCoarsePointer = await frame.locator('body').evaluate(() => matchMedia('(pointer: coarse)').matches);
   if (hasCoarsePointer) {
     await nestedWindow!.evaluate(() => {
+      document.querySelector('#start')?.classList.remove('visible');
       document.querySelector('#hud')?.classList.remove('hidden');
       (window as Window & { __timePostOfficeTestKeys?: string[] }).__timePostOfficeTestKeys = [];
       window.addEventListener('keydown', (event) => {
