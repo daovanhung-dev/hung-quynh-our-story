@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b12" />
+    <meta name="description" content="Quỳnh bước vào giấc mơ của Hùng để tìm những lời nhắn anh gửi lại." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080b12'/%3E%3Cpath d='M13 45h38M18 41V21h28v20M24 26h16M24 32h12' stroke='%23d5b477' stroke-width='4' fill='none'/%3E%3C/svg%3E" />
+    <title>Giấc mơ của Hùng · Quỳnh khám phá</title>
+    <style>
+      html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#070a10;color:#f3eee5}
+      .hidden{display:none!important}.screen{position:fixed;inset:0;visibility:hidden}.screen.visible{visibility:visible}
+      .loading{position:fixed;inset:0;z-index:40;background:#070a10}
+    </style>
+    <link rel="preload" href="./fonts/DeskSerifSC.woff" as="font" type="font/woff" crossorigin />
+    <link rel="preload" href="./fonts/DeskSerifEN.woff" as="font" type="font/woff" crossorigin />
+    <script type="module" crossorigin src="./assets/index-BOEbFhZ2.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BGJR9c_E.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" aria-label="Thế giới trong giấc mơ của Hùng, nơi Quỳnh đang khám phá"></canvas>
+      <div class="grain"></div><div class="vignette"></div>
+      <section id="start" class="screen visible" aria-labelledby="game-title">
+        <div class="title-card">
+          <div class="eyebrow">MỘT GIẤC MƠ HÙNG ĐỂ LẠI</div>
+          <h1 id="game-title">Giấc mơ của Hùng</h1><p class="en">QUỲNH ĐANG KHÁM PHÁ</p>
+          <div class="title-rule" aria-hidden="true"><span></span></div>
+          <p class="intro">Khi Hùng chìm vào giấc ngủ,<br/>Quỳnh tìm thấy một thế giới đang chờ mình.</p>
+          <nav class="menu-actions" aria-label="Menu hành trình">
+            <button id="start-btn" class="primary"><span class="menu-index">01</span><span class="menu-label">Bắt đầu khám phá</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <button id="continue-btn" class="secondary hidden"><span class="menu-index">02</span><span class="menu-label">Tiếp tục hành trình</span><span class="button-arrow" aria-hidden="true">→</span></button>
+          </nav>
+          <div class="menu-foot">Lắng nghe nhé. Những điều Hùng thương em vẫn còn vang trong giấc mơ.</div>
+        </div>
+        <div class="scene-caption" aria-hidden="true"><span>GIẤC MƠ THỨ NHẤT</span><span>Những lá thư Hùng gửi Quỳnh</span></div>
+        <div class="enter-hint"><kbd>ENTER</kbd><span>Bắt đầu khám phá giấc mơ của Hùng</span></div>
+      </section>
+      <header id="hud" class="hidden" aria-label="Trạng thái giấc mơ">
+        <div class="chapter"><span id="zone-index">01 / 09</span><strong id="zone-name">Bìa sách đầu tiên</strong></div>
+        <div id="objective" class="objective">Tìm lối lên căn gác sáng đèn trong giấc mơ của Hùng.</div>
+        <div class="hud-actions">
+          <span id="memory-count" class="collect-count" title="Mảnh ký ức Quỳnh đã tìm thấy"><span class="count-icon" aria-hidden="true">◇</span><span class="count-value">0 / 3</span></span>
+          <span id="letter-count" class="collect-count" title="Lá thư Hùng gửi Quỳnh"><span class="count-icon" aria-hidden="true">✉</span><span class="count-value">0 / 3</span></span>
+          <button id="pause-btn" class="icon-btn" aria-label="Tạm dừng giấc mơ" title="Tạm dừng · Esc">Ⅱ</button>
+        </div>
+      </header>
+      <section id="item-reveal" class="item-reveal hidden" role="dialog" aria-modal="true" aria-labelledby="item-reveal-title">
+        <div class="item-reveal-shell">
+          <div class="item-reveal-kicker">VỪA TÌM THẤY</div>
+          <div id="item-reveal-content"></div>
+          <button id="item-reveal-close" class="item-reveal-close"><span>Khép lời nhắn và tiếp tục</span><kbd>E</kbd></button>
+          <div class="item-reveal-hint">Hoặc nhấn Esc để trở lại giấc mơ</div>
+        </div>
+      </section>
+      <div id="prompt" class="prompt hidden" role="status" aria-live="polite"></div>
+      <div id="subtitle" class="subtitle hidden" role="status" aria-live="polite"></div>
+      <div id="controls" class="controls hidden" aria-label="Cách Quỳnh khám phá giấc mơ">
+        <span class="control-item"><kbd>A D</kbd>đi ngang</span>
+        <span class="control-item"><kbd>W S</kbd>tiến / lùi</span>
+        <span class="control-item"><kbd>SPACE</kbd>nhảy</span>
+        <span class="control-item"><kbd>E</kbd>chạm vào đồ vật</span>
+        <span class="control-item"><kbd>C</kbd>cúi xuống ẩn mình</span>
+      </div>
+      <div id="exposure" class="exposure hidden" role="status"><span>Ánh đèn đang tìm thấy Quỳnh</span><div><i></i></div></div>
+      <section id="pause" class="screen" aria-labelledby="pause-title">
+        <div class="dialog">
+          <div class="eyebrow">GIẤC MƠ TẠM NGHỈ</div><h2 id="pause-title">Quỳnh muốn nghỉ một chút?</h2>
+          <p class="pause-whisper">Ngọn đèn Hùng để lại vẫn sáng.<br/>Giấc mơ sẽ đợi em quay lại.</p>
+          <nav class="menu-actions" aria-label="Menu tạm dừng">
+            <button id="resume-btn" class="primary"><span class="menu-index">01</span><span class="menu-label">Tiếp tục khám phá</span><span class="button-arrow" aria-hidden="true">→</span></button>
+            <button id="restart-btn" class="secondary"><span class="menu-index">02</span><span class="menu-label">Bắt đầu lại</span><span class="button-arrow" aria-hidden="true">↺</span></button>
+          </nav>
+          <div class="pause-settings">
+            <label>Âm lượng <input id="volume" type="range" min="0" max="1" step="0.05" value="0.65" /></label>
+            <label>Rung camera <input id="shake" type="checkbox" checked /></label>
+          </div>
+          <div class="pause-hint"><kbd>ESC</kbd><span>Trở lại giấc mơ</span></div>
+        </div>
+      </section>
+      <section id="complete" class="screen" aria-labelledby="ending-title">
+        <div class="title-card">
+          <div class="eyebrow">QUỲNH ĐÃ TÌM THẤY LỐI VỀ</div><h1 id="ending-title">Một giấc mơ dành riêng cho em.</h1>
+          <div class="title-rule" aria-hidden="true"><span></span></div>
+          <p id="ending-copy" class="intro">Giấc mơ đã khép lại.<br/>Tình yêu của Hùng vẫn còn ở đây.</p>
+          <div id="journey-time"></div>
+          <nav class="menu-actions" aria-label="Khép lại giấc mơ"><button id="again-btn" class="primary"><span class="menu-index">01</span><span class="menu-label">Bước vào giấc mơ một lần nữa</span><span class="button-arrow" aria-hidden="true">↗</span></button></nav>
+        </div>
+        <div class="scene-caption" aria-hidden="true"><span>HÙNG VẪN Ở ĐÂY</span><span>Bình minh sẽ lại đến</span></div>
+      </section>
+      <section id="render-recovery" class="screen recovery" role="alert">
+        <div class="dialog"><div class="eyebrow">GIẤC MƠ VỪA CHẬP CHỜN</div><h2>Ánh sáng cần được đánh thức lại</h2>
+          <p id="render-recovery-status" class="intro">Hãy tải lại giấc mơ để tiếp tục từ điểm nghỉ gần nhất.</p>
+          <button id="render-recovery-btn" class="primary">Tải lại giấc mơ</button>
+        </div>
+      </section>
+      <div id="loading" class="loading"><div class="loading-title">Giấc mơ của Hùng</div><span></span><p id="loading-status">Đang đánh thức thế giới trong mơ</p></div>
+    </div>
+    <script src="./time-post-office-dream-copy.js"></script>
+    <script src="./time-post-office-bridge.js"></script>
+  </body>
+</html>
+
+

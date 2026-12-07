@@ -34,6 +34,7 @@ declare module 'three' {
     projectOnPlane(normal: Vector3): this;
     length(): number;
     distanceTo(vector: Vector3): number;
+    lerp(vector: Vector3, alpha: number): this;
     lerpVectors(start: Vector3, end: Vector3, alpha: number): this;
     lengthSq(): number;
     project(camera: Camera): this;
@@ -70,6 +71,9 @@ declare module 'three' {
 
   export class Fog {
     constructor(color: string | number, near: number, far: number);
+    color: Color;
+    near: number;
+    far: number;
   }
 
   export class Object3D {
@@ -90,6 +94,7 @@ declare module 'three' {
     add(...objects: Object3D[]): this;
     remove(...objects: Object3D[]): this;
     getWorldPosition(target: Vector3): Vector3;
+    getWorldDirection(target: Vector3): Vector3;
     getWorldQuaternion(target: Quaternion): Quaternion;
     localToWorld(target: Vector3): Vector3;
     worldToLocal(target: Vector3): Vector3;
@@ -113,10 +118,13 @@ declare module 'three' {
     clear(): void;
   }
 
-  export class Camera extends Object3D {}
+  export class Camera extends Object3D {
+    up: Vector3;
+  }
 
   export class PerspectiveCamera extends Camera {
     constructor(fov: number, aspect: number, near: number, far: number);
+    fov: number;
     aspect: number;
     far: number;
     updateProjectionMatrix(): void;
@@ -194,6 +202,7 @@ declare module 'three' {
 
   export class CatmullRomCurve3 {
     constructor(points?: Vector3[], closed?: boolean, curveType?: string, tension?: number);
+    getPoint(t: number): Vector3;
   }
 
   export class TubeGeometry extends BufferGeometry {
@@ -236,6 +245,7 @@ declare module 'three' {
     wrapS: number;
     wrapT: number;
     repeat: Vector2;
+    offset: Vector2;
     dispose(): void;
   }
 
@@ -273,6 +283,16 @@ declare module 'three' {
 
   export class FogExp2 {
     constructor(color: string | number, density: number);
+    color: Color;
+    density: number;
+  }
+
+  export class PointsMaterial extends Material {
+    constructor(parameters?: Record<string, unknown>);
+  }
+
+  export class EdgesGeometry extends BufferGeometry {
+    constructor(geometry: BufferGeometry);
   }
 
   export class LineBasicMaterial extends Material {
@@ -293,6 +313,7 @@ declare module 'three' {
     stop(): this;
     fadeIn(duration: number): this;
     fadeOut(duration: number): this;
+    crossFadeFrom(fadeOutAction: AnimationAction, duration: number, warp?: boolean): this;
     setLoop(mode: number, repetitions: number): this;
   }
 
@@ -300,6 +321,7 @@ declare module 'three' {
     constructor(root: Object3D);
     clipAction(clip: AnimationClip): AnimationAction;
     update(delta: number): void;
+    stopAllAction(): this;
   }
 
   export class Mesh extends Object3D {
@@ -324,6 +346,14 @@ declare module 'three' {
   }
 
   export class Line extends Object3D {
+    constructor(geometry: BufferGeometry, material: Material);
+    geometry: BufferGeometry;
+    material: Material;
+  }
+
+  export class LineSegments extends Line {}
+
+  export class Points extends Object3D {
     constructor(geometry: BufferGeometry, material: Material);
     geometry: BufferGeometry;
     material: Material;
@@ -406,14 +436,22 @@ declare module 'three' {
 
   export const MathUtils: {
     clamp(value: number, min: number, max: number): number;
+    lerp(start: number, end: number, alpha: number): number;
+    smoothstep(value: number, min: number, max: number): number;
+    damp(current: number, target: number, smoothing: number, delta: number): number;
   };
 
   export const SRGBColorSpace: string;
   export const ACESFilmicToneMapping: number;
   export const PCFSoftShadowMap: number;
+  export const AdditiveBlending: number;
   export const VSMShadowMap: number;
   export const DoubleSide: number;
+  export const BackSide: number;
   export const RepeatWrapping: number;
+  export const MirroredRepeatWrapping: number;
+  export const LoopOnce: number;
+  export const LoopRepeat: number;
   export const EquirectangularReflectionMapping: number;
   export const LinearMipmapLinearFilter: number;
 }

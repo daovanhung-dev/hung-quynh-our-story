@@ -59,7 +59,7 @@ for (const asset of manifest.assets) {
 
 const configAssetIds = new Set();
 for (const room of regions.rooms) {
-  const referencePath = `public/our-home/rooms/${room.referenceFile}`;
+  const referencePath = room.sourcePath ?? `public/our-home/rooms/${room.referenceFile}`;
   check(await exists(referencePath), `${room.id}: missing reference file ${referencePath}`);
   for (const row of room.inventory) {
     const [id, , bbox] = row;
@@ -186,6 +186,8 @@ for (const source of imageMetadata.sourceImages) {
   check(expectedRooms.includes(source.room), `${source.room}: unknown room in source metadata`);
   check(source.width === 1024 && source.height === 1024, `${source.room}: source must be 1024x1024`);
   check(source.format === 'webp' && source.colorSpace === 'srgb', `${source.room}: source format/color space differs from the documented contract`);
+  const regionRoom = regions.rooms.find((room) => room.id === source.room);
+  check(source.referenceFile === (regionRoom?.sourcePath ?? `public/our-home/rooms/${regionRoom?.referenceFile}`), `${source.room}: source metadata path differs from its room source`);
   const buffer = await readFile(resolve(root, source.referenceFile));
   check(createHash('sha256').update(buffer).digest('hex') === source.sha256, `${source.room}: source file hash changed since extraction`);
   const manifestSource = manifest.sourceImages.find((entry) => entry.room === source.room);

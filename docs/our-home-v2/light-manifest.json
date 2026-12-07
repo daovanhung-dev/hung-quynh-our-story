@@ -37,7 +37,7 @@
       "confidence": "observed",
       "maskMethod": "manual ellipse around glowing globe; approximate source silhouette",
       "notes": "Single exterior sconce. The surrounding wall glow is baked into the WebP.",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "roiPixelBbox": [
         580,
         295,
@@ -143,7 +143,7 @@
       "confidence": "estimated",
       "maskMethod": "manual ellipse over partially occluded shade and bulb",
       "notes": "Fixture silhouette is partly hidden behind window muntins and plants.",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "roiPixelBbox": [
         167,
         368,
@@ -249,7 +249,7 @@
       "confidence": "estimated",
       "maskMethod": "manual ellipse over partially occluded shade and bulb",
       "notes": "Fixture silhouette is partly hidden behind window muntins and leaves.",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "roiPixelBbox": [
         675,
         336,

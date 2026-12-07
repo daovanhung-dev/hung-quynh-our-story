@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const readJson = async (path) => JSON.parse(await readFile(resolve(root, path), 'utf8'));
 
-test('Our Home reference manifest covers six unchanged 1024px WebP sources', async () => {
+test('Our Home reference manifest covers six unchanged 1024px WebP sources, including the archived entrance source', async () => {
   const [regions, manifest, metadata] = await Promise.all([
     readJson('docs/our-home-v2/reference-regions.json'),
     readJson('docs/our-home-v2/object-manifest.json'),
@@ -16,6 +16,9 @@ test('Our Home reference manifest covers six unchanged 1024px WebP sources', asy
   assert.deepEqual(regions.rooms.map((room) => room.id), rooms);
   assert.deepEqual(metadata.sourceImages.map((source) => source.room), rooms);
   assert.deepEqual(manifest.sourceImages.map((source) => source.room), rooms);
+  assert.equal(regions.rooms.find((room) => room.id === 'entrance')?.sourcePath, 'assets/our-home/reference-images/entrance-isometric.webp');
+  assert.equal(metadata.sourceImages.find((source) => source.room === 'entrance')?.referenceFile, 'assets/our-home/reference-images/entrance-isometric.webp');
+  assert.equal(manifest.sourceImages.find((source) => source.room === 'entrance')?.referenceFile, 'assets/our-home/reference-images/entrance-isometric.webp');
   for (const source of metadata.sourceImages) {
     assert.equal(source.width, 1024);
     assert.equal(source.height, 1024);

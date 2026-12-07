@@ -1,0 +1,24 @@
+:host { position: absolute; inset: 0; display: block; }
+
+.scene-fallback { position: absolute; inset: 0; overflow: hidden; perspective: 900px; background: radial-gradient(ellipse at 50% 62%, #321d17, #100c10 48%, #030309 84%); touch-action: none; }
+.scene-fallback[data-phase='void'] { background: #000; }
+.scene-fallback[data-phase='void'] .scene-fallback__stars, .scene-fallback[data-phase='void'] .scene-fallback__desk { display: none; }
+.scene-fallback__stars { position: absolute; inset: -30%; opacity: .7; background-image: radial-gradient(1px 1px at 10% 30%, #e9c389 60%, transparent), radial-gradient(1px 1px at 60% 12%, #fff0ca 60%, transparent), radial-gradient(2px 2px at 78% 61%, #e5b87b 55%, transparent), radial-gradient(1px 1px at 33% 83%, #fff1d3 60%, transparent); background-size: 240px 200px, 300px 260px, 360px 310px, 210px 240px; }
+.scene-fallback__desk { position: absolute; top: 48%; left: 50%; width: min(118vw, 1100px); aspect-ratio: 1.5; border: 12px solid #59331f; border-radius: 10px; background: linear-gradient(160deg, #9a5e34, #4a2719 80%); box-shadow: 0 50px 80px #000, inset 0 0 55px rgba(30, 8, 3, .65); transform-style: preserve-3d; transition: transform 500ms cubic-bezier(.2,.7,.3,1); }
+.scene-fallback__book { position: absolute; inset: 12% 11%; border: 8px solid #472a20; border-radius: 3px; background: linear-gradient(90deg, #d4ba91 0 48%, #805536 49% 51%, #eddbb8 52%); box-shadow: 0 12px 16px rgba(0,0,0,.45); transform: translateZ(10px); }
+.scene-fallback__envelope { position: absolute; top: 20%; left: 28%; width: 46%; height: 40%; border: 2px solid #45121e; background: linear-gradient(145deg, #a32940, #711629 70%, #541020); box-shadow: 0 20px 26px rgba(0,0,0,.45), inset 0 0 22px rgba(35,0,8,.35); transform: translateZ(32px) rotateZ(-2deg); }
+.scene-fallback[data-phase='approach'] .scene-fallback__envelope { display: none; }
+.scene-fallback__envelope::before { position: absolute; inset: 0; background: linear-gradient(35deg, transparent 49.5%, rgba(32,0,7,.52) 50%, transparent 51%), linear-gradient(145deg, transparent 49.5%, rgba(255,204,181,.22) 50%, transparent 51%); content: ''; }
+.scene-fallback__mailbox { position: absolute; top: 24%; left: 47%; z-index: 1; display: grid; width: 7%; height: 19%; place-items: center; border: 2px solid #d0a25b; border-radius: 10px; background: linear-gradient(110deg,#a52d43,#701a2d); box-shadow: 0 12px 18px rgba(0,0,0,.38); transform: translateZ(48px); }
+.scene-fallback__mailbox::before { position: absolute; top: 44%; width: 68%; height: 4px; background: #241318; content: ''; }
+.scene-fallback__mailbox span { margin-top: 65%; padding: 2px 4px; background: #bd9555; color: #38231e; font: 600 .55rem/1 Georgia,serif; }
+.scene-fallback__courier { position: absolute; z-index: 2; width: 24px; height: 34px; border: 1px solid #d5b173; border-radius: 8px 8px 5px 5px; background: linear-gradient(110deg, #86b5ae, #39756f 68%, #285753); box-shadow: 0 5px 14px rgba(0,0,0,.5); opacity: 0; transform: translate(-50%,-50%) translateZ(70px); transition: opacity .3s; }
+.scene-fallback__courier::before { position: absolute; top: -12px; left: 50%; width: 14px; height: 14px; border: 1px solid #d4b78f; border-radius: 50%; background: #c99f78; box-shadow: 0 -4px 0 -1px #38261f; content: ''; transform: translateX(-50%); }
+.scene-fallback__courier::after { position: absolute; top: 7px; right: -8px; width: 8px; height: 12px; border: 1px solid #c99d58; border-radius: 2px; background: #805633; content: ''; transform: rotate(-12deg); }
+.scene-fallback[data-phase='approach'] .scene-fallback__courier { opacity: 1; }
+.scene-fallback[data-phase='opening'] .scene-fallback__seal { opacity: 0; transition: opacity .35s ease; }
+.scene-fallback__seal { position: absolute; top: 50%; left: 50%; display: grid; width: clamp(42px, 8vw, 68px); aspect-ratio: 1; place-items: center; border: 4px ridge #d1a35a; border-radius: 50%; background: radial-gradient(circle, #d2a85c, #875b27); box-shadow: 0 5px 8px rgba(0,0,0,.45); color: #593b1c; font-family: Georgia, serif; font-size: .65rem; font-weight: 700; transform: translate(-50%, -50%) translateZ(8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-fallback__desk, .scene-fallback__courier, .scene-fallback__seal { transition-duration: .01ms; }
+}

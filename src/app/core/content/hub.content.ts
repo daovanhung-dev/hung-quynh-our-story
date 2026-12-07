@@ -38,5 +38,14 @@ export const UTILITY_ITEMS: readonly HubItem[] = [
     description: 'Đi bộ qua những căn phòng được dựng từ tất cả ngày chúng mình đã có nhau.',
     route: '/museum',
     status: 'available'
+  },
+  {
+    id: 'time-post-office',
+    category: 'utility',
+    title: 'Bưu điện xuyên thời gian',
+    description: 'Những tâm tư chồng gửi lại cho vợ qua từng năm tháng.',
+    dateLabel: 'MỘT LÁ THƯ DÀNH CHO VỢ',
+    route: '/time-post-office',
+    status: 'available'
   }
 ];

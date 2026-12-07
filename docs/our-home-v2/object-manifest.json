@@ -6,7 +6,7 @@
   "sourceImages": [
     {
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "width": 1024,
       "height": 1024,
       "format": "webp",
@@ -205,7 +205,7 @@
     {
       "id": "entrance.foundation",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         29,
         809,
@@ -246,7 +246,7 @@
     {
       "id": "entrance.roof",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         78,
         35,
@@ -288,7 +288,7 @@
     {
       "id": "entrance.chimney",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         654,
         42,
@@ -329,7 +329,7 @@
     {
       "id": "entrance.roof-vine",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         61,
         98,
@@ -371,7 +371,7 @@
     {
       "id": "entrance.facade",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         117,
         178,
@@ -413,7 +413,7 @@
     {
       "id": "entrance.front-door",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         424,
         252,
@@ -461,7 +461,7 @@
     {
       "id": "entrance.door-hardware",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         573,
         419,
@@ -502,7 +502,7 @@
     {
       "id": "entrance.left-window",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         153,
         304,
@@ -544,7 +544,7 @@
     {
       "id": "entrance.left-window-lamp",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         203,
         408,
@@ -586,7 +586,7 @@
     {
       "id": "entrance.right-window",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         690,
         260,
@@ -628,7 +628,7 @@
     {
       "id": "entrance.right-window-lamp",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         734,
         369,
@@ -670,7 +670,7 @@
     {
       "id": "entrance.porch-sconce",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         613,
         300,
@@ -712,7 +712,7 @@
     {
       "id": "entrance.nameplate",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         329,
         326,
@@ -760,7 +760,7 @@
     {
       "id": "entrance.porch",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         277,
         466,
@@ -801,7 +801,7 @@
     {
       "id": "entrance.entry-mat",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         414,
         508,
@@ -842,7 +842,7 @@
     {
       "id": "entrance.front-steps",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         304,
         552,
@@ -883,7 +883,7 @@
     {
       "id": "entrance.mailbox",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         692,
         422,
@@ -931,7 +931,7 @@
     {
       "id": "entrance.stepping-stones",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         263,
         636,
@@ -972,7 +972,7 @@
     {
       "id": "entrance.fence",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         177,
         630,
@@ -1013,7 +1013,7 @@
     {
       "id": "entrance.left-planter",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         337,
         440,
@@ -1055,7 +1055,7 @@
     {
       "id": "entrance.lavender-planter",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         609,
         432,
@@ -1097,7 +1097,7 @@
     {
       "id": "entrance.right-tree",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         830,
         384,
@@ -1139,7 +1139,7 @@
     {
       "id": "entrance.left-flowerbed",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         57,
         470,
@@ -1181,7 +1181,7 @@
     {
       "id": "entrance.right-flowerbed",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         675,
         477,
@@ -1223,7 +1223,7 @@
     {
       "id": "entrance.purple-border-flowers",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         223,
         658,
@@ -1265,7 +1265,7 @@
     {
       "id": "entrance.ground",
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "referenceBbox": [
         45,
         594,

@@ -2,13 +2,13 @@
 
 ## Source files
 
-All six originals are readable 1024×1024 WebP images in sRGB with three channels and no alpha. The extraction script recomputes SHA-256 and fails if a source changes size, format or color space. Full byte counts and hashes are in [source-image-metadata.json](source-image-metadata.json).
+All six original references are readable 1024×1024 WebP images in sRGB with three channels and no alpha. The extraction script recomputes SHA-256 and fails if a source changes size, format or color space. The entrance source is archived under `assets/` for reproducibility and is not served by the public site; the entrance scene uses its SVG artwork at runtime. Full byte counts and hashes are in [source-image-metadata.json](source-image-metadata.json).
 
 The plan itself records the key fidelity limit: one baked 2.5D image cannot determine hidden geometry, physical dimensions or exact lighting from every camera angle. Gate A therefore inventories visible details and prepares camera-reference comparisons; it cannot prove a physically exact 100% reconstruction for unseen views.
 
 | Room | Source | Bytes | SHA-256 |
 | --- | --- | ---: | --- |
-| Entrance | [entrance-isometric.webp](../../public/our-home/rooms/entrance-isometric.webp) | 135,370 | `d878a3eb22603d911a23b4f037eaf1887cbc31ae6d33a95bd0fc432291c67f8c` |
+| Entrance | [entrance-isometric.webp](../../assets/our-home/reference-images/entrance-isometric.webp) (source only) | 135,370 | `d878a3eb22603d911a23b4f037eaf1887cbc31ae6d33a95bd0fc432291c67f8c` |
 | Living | [living-isometric.webp](../../public/our-home/rooms/living-isometric.webp) | 111,098 | `003e74104b52ddcfdff92ea9b285c0a2150f3f85c384a69b6bc23eab7296758b` |
 | Kitchen | [kitchen-isometric.webp](../../public/our-home/rooms/kitchen-isometric.webp) | 99,020 | `e5fcf26ad5818a5ebbafc51ed29524ae65ebdac215789fcae76af4ac11263d9a` |
 | Study | [study-isometric.webp](../../public/our-home/rooms/study-isometric.webp) | 110,522 | `c7ad2257c36c36751c210829c610b00393c4b06ebd7d9996c2dba3fc788ec434` |
@@ -75,4 +75,4 @@ npm run check:house-manifest
 node --test test/our-home-manifest.test.mjs
 ```
 
-`check:house-manifest` verifies all six source hashes, unique IDs, bbox bounds, hero coverage, generated crop/mask/contact-sheet files, the nine main-fixture roster, uncertainties and exact parity between the manifest's 18 hotspot mappings and `room-map.content.ts`.
+`sourcePath` in `reference-regions.json` can point to an archived source outside the default `--input` folder; this is used for entrance. `check:house-manifest` verifies all six source hashes, unique IDs, bbox bounds, hero coverage, generated crop/mask/contact-sheet files, the nine main-fixture roster, uncertainties and exact parity between the manifest's 18 hotspot mappings and `room-map.content.ts`.

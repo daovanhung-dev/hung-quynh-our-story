@@ -115,14 +115,16 @@ test('the four approved gallery photos are explicit existing couple memories', a
   for (const id of selection) assert.match(generated, new RegExp(`"id":\\s*"${id}"`), `${id} must exist in the generated catalog`);
 });
 
-test('Our Home loads one Blender-authored house and keeps six local WebP and SVG fallbacks', async () => {
+test('Our Home loads one Blender-authored house with five WebP scenes and six local SVG fallbacks', async () => {
   const rooms = ['entrance', 'living', 'kitchen', 'study', 'bedroom', 'balcony'];
   const directory = resolve(root, 'public/our-home/rooms');
-  const expectedAssets = rooms.flatMap((room) => [`${room}.svg`, `${room}-isometric.webp`]).sort();
+  const rasterRooms = rooms.filter((room) => room !== 'entrance');
+  const expectedAssets = [...rooms.map((room) => `${room}.svg`), ...rasterRooms.map((room) => `${room}-isometric.webp`)].sort();
   assert.deepEqual((await readdir(directory)).sort(), expectedAssets);
   const scene = await readFeature('components/house-scene.component.ts');
   assert.match(scene, /-isometric\.webp/);
   assert.match(scene, /rooms\/\$\{roomId\}\$\{extension\}/);
+  assert.match(scene, /new Set<HouseRoomId>\(\['entrance'\]\)/, 'entrance should use its available SVG without requesting a missing WebP');
   const runtime = await readFeature('components/create-unified-house.ts');
   const blenderBuild = await readFile(resolve(root, 'assets/our-home/build-connected-house.py'), 'utf8');
   assert.match(runtime, /new GLTFLoader\(\)/);
@@ -137,19 +139,19 @@ test('Our Home loads one Blender-authored house and keeps six local WebP and SVG
   let totalRasterBytes = 0;
   for (const room of rooms) {
     const svgPath = resolve(directory, `${room}.svg`);
-    const webpPath = resolve(directory, `${room}-isometric.webp`);
-    const [svg, svgMetadata, webpHeader, webpMetadata] = await Promise.all([
-      readFile(svgPath, 'utf8'), stat(svgPath), readFile(webpPath), stat(webpPath)
-    ]);
-    totalRasterBytes += webpMetadata.size;
+    const [svg, svgMetadata] = await Promise.all([readFile(svgPath, 'utf8'), stat(svgPath)]);
     assert.match(svg, /^<svg\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*viewBox="0 0 800 520"/);
     assert.doesNotMatch(svg, /<script|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i, `${room} SVG fallback must not load scripts or remote assets`);
     assert.ok(svgMetadata.size < 10_000, `${room} vector fallback should stay small`);
+    if (!rasterRooms.includes(room)) continue;
+    const webpPath = resolve(directory, `${room}-isometric.webp`);
+    const [webpHeader, webpMetadata] = await Promise.all([readFile(webpPath), stat(webpPath)]);
+    totalRasterBytes += webpMetadata.size;
     assert.equal(webpHeader.toString('ascii', 0, 4), 'RIFF', `${room} artwork must use the WebP container`);
     assert.equal(webpHeader.toString('ascii', 8, 12), 'WEBP', `${room} artwork must be an actual WebP image`);
     assert.ok(webpMetadata.size < 200_000, `${room} WebP should stay below 200 KB; got ${webpMetadata.size}`);
   }
-  assert.ok(totalRasterBytes < 800_000, `all six room scenes should stay below 800 KB; got ${totalRasterBytes}`);
+  assert.ok(totalRasterBytes < 700_000, `five WebP room scenes should stay below 700 KB; got ${totalRasterBytes}`);
   const fabricTexture = resolve(root, 'public/our-home/textures/rose-woven-upholstery.webp');
   const [fabricHeader, fabricMetadata] = await Promise.all([readFile(fabricTexture), stat(fabricTexture)]);
   assert.equal(fabricHeader.toString('ascii', 0, 4), 'RIFF');

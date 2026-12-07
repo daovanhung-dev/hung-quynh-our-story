@@ -12,6 +12,7 @@
     {
       "id": "entrance",
       "referenceFile": "entrance-isometric.webp",
+      "sourcePath": "assets/our-home/reference-images/entrance-isometric.webp",
       "visualReview": "Front cottage view. The source shows one porch sconce and two warm interior table lamps through the windows. Plant beds are grouped where individual leaves/flowers cannot be separated reliably at source resolution.",
       "inventory": [
         ["entrance.foundation", "Raised square garden plinth", [29, 809, 1004, 984], "foundation", 1, "observed", "painted stone", "Beveled perimeter under the garden and porch."],

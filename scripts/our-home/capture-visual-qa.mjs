@@ -13,6 +13,8 @@ const lightingDirectory = join(screenshotRoot, 'lighting');
 const mobileDirectory = join(screenshotRoot, 'mobile');
 const baseUrl = process.env.OUR_HOME_BASE_URL ?? 'http://localhost:4200/our-home/';
 const lightManifest = JSON.parse(await readFile(join(repoRoot, 'docs/our-home-v2/light-manifest.json'), 'utf8'));
+const sourceMetadata = JSON.parse(await readFile(join(repoRoot, 'docs/our-home-v2/source-image-metadata.json'), 'utf8'));
+const sourceByRoom = new Map(sourceMetadata.sourceImages.map((source) => [source.room, source.referenceFile]));
 const mainFixtures = lightManifest.sources.filter((source) => source.kind === 'fixture');
 if (mainFixtures.length !== lightManifest.mainFixtureCount) {
   throw new Error(`Expected ${lightManifest.mainFixtureCount} audited main fixtures, found ${mainFixtures.length}.`);
@@ -71,7 +73,9 @@ try {
     const renderPath = join(renderDirectory, `our-home-final-${room.id}.png`);
     await desktop.locator('.scene-stage').screenshot({ path: renderPath, animations: 'disabled', scale: 'css' });
 
-    const sourcePath = join(repoRoot, 'public/our-home/rooms', `${room.id}-isometric.webp`);
+    const sourceReference = sourceByRoom.get(room.id);
+    if (!sourceReference) throw new Error(`${room.id}: source reference is missing from source-image-metadata.json.`);
+    const sourcePath = join(repoRoot, sourceReference);
     const source = await sharp(sourcePath).resize(1024, 1024).png().toBuffer();
     const render = await sharp(renderPath).resize(1024, 1024).png().toBuffer();
     const sideBySidePath = join(compareDirectory, `${room.id}-side-by-side.webp`);

@@ -3,7 +3,7 @@
   "sourceImages": [
     {
       "room": "entrance",
-      "referenceFile": "public/our-home/rooms/entrance-isometric.webp",
+      "referenceFile": "assets/our-home/reference-images/entrance-isometric.webp",
       "width": 1024,
       "height": 1024,
       "format": "webp",

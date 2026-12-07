@@ -22,9 +22,14 @@ const assets = [];
 const lightEvidence = [];
 const regionsByRoom = new Map();
 const hotspotByAssetId = new Map(config.hotspotContract.map((hotspot) => [hotspot.assetId, hotspot]));
+const roomById = new Map(config.rooms.map((room) => [room.id, room]));
+
+function sourcePathFor(room) {
+  return room.sourcePath ? resolve(root, room.sourcePath) : join(inputDirectory, room.referenceFile);
+}
 
 for (const room of config.rooms) {
-  const referencePath = join(inputDirectory, room.referenceFile);
+  const referencePath = sourcePathFor(room);
   const sourceBuffer = await readFile(referencePath);
   const metadata = await sharp(sourceBuffer).metadata();
   if (metadata.width !== config.sourceImageContract.width || metadata.height !== config.sourceImageContract.height) {
@@ -98,7 +103,9 @@ for (const room of config.rooms) {
 }
 
 for (const light of config.lightRegions) {
-  const referencePath = join(inputDirectory, `${light.room}-isometric.webp`);
+  const sourceRoom = roomById.get(light.room);
+  if (!sourceRoom) throw new Error(`${light.id}: room ${light.room} is missing from reference regions.`);
+  const referencePath = sourcePathFor(sourceRoom);
   const metadata = await sharp(referencePath).metadata();
   validateBbox(light.roi, metadata.width, metadata.height, `${light.id}.roi`);
   validateBbox(light.emissiveBbox, metadata.width, metadata.height, `${light.id}.emissiveBbox`);
@@ -336,7 +343,7 @@ async function buildContactSheet(room, regions, metadata, outputPath) {
   const baseSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${pageHeight}"><rect width="100%" height="100%" fill="#201a20"/><rect x="0" y="0" width="${pageWidth}" height="96" fill="#382730"/><text x="22" y="40" fill="#fff4e7" font-family="Arial,sans-serif" font-size="28" font-weight="700">${xml(room.id.toUpperCase())} · REFERENCE REGIONS</text><text x="22" y="72" fill="#e5c7bb" font-family="Arial,sans-serif" font-size="14">${regions.length} crops · source ${metadata.width}×${metadata.height} ${metadata.format} · SHA-256 ${metadata.sha256.slice(0, 16)}…</text><text x="22" y="101" fill="#c9aaa1" font-family="Arial,sans-serif" font-size="12">Asset crops are padded ${padding}px and clamped to source bounds. Bboxes are manual visual estimates.</text></svg>`);
   const composites = [{ input: baseSvg, left: 0, top: 0 }];
   const sourceRoom = config.rooms.find((candidate) => candidate.id === room.id);
-  const sourcePath = join(inputDirectory, sourceRoom.referenceFile);
+  const sourcePath = sourcePathFor(sourceRoom);
   const sourceThumb = await sharp(sourcePath).resize(292, 292, { fit: 'contain', background: '#352933' }).png().toBuffer();
   composites.push({ input: sourceThumb, left: 22, top: 154 });
   const sourceLabel = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="54"><text x="0" y="18" fill="#fff4e7" font-family="Arial,sans-serif" font-size="14" font-weight="700">FULL SOURCE</text><text x="0" y="41" fill="#d4bab0" font-family="Arial,sans-serif" font-size="12">Visual overview · not a crop</text></svg>`);

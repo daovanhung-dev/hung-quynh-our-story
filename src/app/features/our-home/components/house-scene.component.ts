@@ -181,7 +181,7 @@ export class HouseSceneComponent implements AfterViewInit, OnChanges, OnDestroy 
   private initializationStarted = false;
   private pendingCanvasPointer?: { id: number; x: number; y: number };
   private disposed = false;
-  private readonly vectorFallbackRooms = signal<ReadonlySet<HouseRoomId>>(new Set());
+  private readonly vectorFallbackRooms = signal<ReadonlySet<HouseRoomId>>(new Set<HouseRoomId>(['entrance']));
   protected readonly failedArtworkRooms = signal<ReadonlySet<HouseRoomId>>(new Set());
   protected readonly renderStatus = signal<'starting' | 'ready' | 'fallback'>('starting');
   protected readonly hotspotProjection = signal<Readonly<Record<string, ProjectedHotspot>>>({});
